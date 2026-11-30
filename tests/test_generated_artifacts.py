@@ -1,0 +1,41 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from video_factory.qa import probe
+
+
+ROOT = Path(__file__).resolve().parents[1]
+VIDEO = ROOT / "build" / "video" / "video-factory-mvp1.mp4"
+
+
+@pytest.mark.skipif(not VIDEO.is_file(), reason="run-mvp1 has not generated the integration artifact")
+def test_generated_video_contract() -> None:
+    data = probe(VIDEO)
+    streams = data["streams"]
+    video = next(stream for stream in streams if stream["codec_type"] == "video")
+    assert (video["width"], video["height"]) == (1080, 1920)
+    assert video["r_frame_rate"] == "30/1"
+    assert any(stream["codec_type"] == "audio" and stream["codec_name"] == "aac" for stream in streams)
+    assert any(stream["codec_type"] == "subtitle" and stream["codec_name"] == "mov_text" for stream in streams)
+    assert 20 <= float(data["format"]["duration"]) <= 40
+
+
+@pytest.mark.skipif(not (ROOT / "build" / "logs").is_dir(), reason="no integration logs yet")
+def test_every_jsonl_log_line_is_valid_json() -> None:
+    logs = sorted((ROOT / "build" / "logs").glob("*.jsonl"))
+    assert logs
+    for path in logs:
+        for line in path.read_text(encoding="utf-8").splitlines():
+            record = json.loads(line)
+            assert record["timestamp"]
+            assert record["event"]
+            assert record["run_id"]
+
+
+def test_versioned_schema_is_committed() -> None:
+    schema = json.loads((ROOT / "schemas" / "scene-spec-v1.schema.json").read_text(encoding="utf-8"))
+    assert schema["title"] == "SceneSpec"
+    assert schema["additionalProperties"] is False
+
