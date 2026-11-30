@@ -1,0 +1,176 @@
+{
+  "$defs": {
+    "Scene": {
+      "additionalProperties": false,
+      "properties": {
+        "accent": {
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "title": "Accent",
+          "type": "string"
+        },
+        "duration_seconds": {
+          "const": 8,
+          "title": "Duration Seconds",
+          "type": "integer"
+        },
+        "narration": {
+          "maxLength": 180,
+          "minLength": 10,
+          "title": "Narration",
+          "type": "string"
+        },
+        "subtitle": {
+          "maxLength": 90,
+          "minLength": 3,
+          "title": "Subtitle",
+          "type": "string"
+        },
+        "template": {
+          "$ref": "#/$defs/TemplateName"
+        },
+        "title": {
+          "maxLength": 60,
+          "minLength": 3,
+          "title": "Title",
+          "type": "string"
+        },
+        "visual_preset": {
+          "$ref": "#/$defs/VisualPreset"
+        }
+      },
+      "required": [
+        "template",
+        "visual_preset",
+        "duration_seconds",
+        "title",
+        "subtitle",
+        "narration",
+        "accent"
+      ],
+      "title": "Scene",
+      "type": "object"
+    },
+    "TemplateName": {
+      "enum": [
+        "title_card",
+        "pan_zoom",
+        "callout"
+      ],
+      "title": "TemplateName",
+      "type": "string"
+    },
+    "VideoSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "background": {
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "title": "Background",
+          "type": "string"
+        },
+        "duration_seconds": {
+          "const": 24,
+          "title": "Duration Seconds",
+          "type": "integer"
+        },
+        "fps": {
+          "const": 30,
+          "title": "Fps",
+          "type": "integer"
+        },
+        "height": {
+          "const": 1920,
+          "title": "Height",
+          "type": "integer"
+        },
+        "width": {
+          "const": 1080,
+          "title": "Width",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "fps",
+        "duration_seconds",
+        "background"
+      ],
+      "title": "VideoSettings",
+      "type": "object"
+    },
+    "VisualPreset": {
+      "enum": [
+        "midnight_cyan",
+        "paper_map",
+        "signal_violet"
+      ],
+      "title": "VisualPreset",
+      "type": "string"
+    },
+    "VoiceSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "language": {
+          "const": "pt-BR",
+          "title": "Language",
+          "type": "string"
+        },
+        "preset": {
+          "const": "pt-br-default",
+          "title": "Preset",
+          "type": "string"
+        },
+        "provider": {
+          "const": "espeak-ng",
+          "title": "Provider",
+          "type": "string"
+        },
+        "speed": {
+          "maximum": 180,
+          "minimum": 120,
+          "title": "Speed",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "provider",
+        "language",
+        "preset",
+        "speed"
+      ],
+      "title": "VoiceSettings",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "scenes": {
+      "items": {
+        "$ref": "#/$defs/Scene"
+      },
+      "maxItems": 3,
+      "minItems": 3,
+      "title": "Scenes",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "video": {
+      "$ref": "#/$defs/VideoSettings"
+    },
+    "voice": {
+      "$ref": "#/$defs/VoiceSettings"
+    }
+  },
+  "required": [
+    "schema_version",
+    "video",
+    "voice",
+    "scenes"
+  ],
+  "title": "SceneSpec",
+  "type": "object"
+}

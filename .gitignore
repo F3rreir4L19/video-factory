@@ -1,0 +1,14 @@
+.venv/
+.local-tools/
+node_modules/
+build/
+renderer/public/generated/*
+!renderer/public/generated/.gitkeep
+__pycache__/
+.pytest_cache/
+*.pyc
+experiments/**/node_modules/
+experiments/**/output/
+experiments/**/dist/
+experiments/remotion-smoke/*.mp4
+
