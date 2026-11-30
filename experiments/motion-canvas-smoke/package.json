@@ -1,0 +1,21 @@
+{
+  "name": "motion-canvas-headless-smoke",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build": "vite build",
+    "render:headless": "motion-canvas render src/project.ts --output output/smoke.mp4"
+  },
+  "dependencies": {
+    "@motion-canvas/2d": "3.17.2",
+    "@motion-canvas/core": "3.17.2",
+    "@motion-canvas/ffmpeg": "3.17.2",
+    "@motion-canvas/ui": "3.17.2",
+    "@motion-canvas/vite-plugin": "3.17.2",
+    "vite": "5.4.21"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}
+
