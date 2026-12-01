@@ -1,0 +1,111 @@
+{
+  "$defs": {
+    "NarrationProfile": {
+      "enum": [
+        "conversational",
+        "documentary",
+        "educational",
+        "suspense",
+        "energetic"
+      ],
+      "title": "NarrationProfile",
+      "type": "string"
+    },
+    "P1CTimingStrategy": {
+      "enum": [
+        "baseline",
+        "visual_first",
+        "audio_first"
+      ],
+      "title": "P1CTimingStrategy",
+      "type": "string"
+    },
+    "P1CTimingVariant": {
+      "additionalProperties": false,
+      "properties": {
+        "offset_seconds": {
+          "maximum": 0.5,
+          "minimum": -0.5,
+          "title": "Offset Seconds",
+          "type": "number"
+        },
+        "strategy": {
+          "$ref": "#/$defs/P1CTimingStrategy"
+        }
+      },
+      "required": [
+        "strategy",
+        "offset_seconds"
+      ],
+      "title": "P1CTimingVariant",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "comparison_text": {
+      "maxLength": 600,
+      "minLength": 20,
+      "title": "Comparison Text",
+      "type": "string"
+    },
+    "profile_voice": {
+      "const": "pf_dora",
+      "title": "Profile Voice",
+      "type": "string"
+    },
+    "profiles": {
+      "items": {
+        "$ref": "#/$defs/NarrationProfile"
+      },
+      "maxItems": 5,
+      "minItems": 5,
+      "title": "Profiles",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source_fixture": {
+      "const": "p1b-story",
+      "title": "Source Fixture",
+      "type": "string"
+    },
+    "timing_variants": {
+      "items": {
+        "$ref": "#/$defs/P1CTimingVariant"
+      },
+      "maxItems": 3,
+      "minItems": 3,
+      "title": "Timing Variants",
+      "type": "array"
+    },
+    "voice_presets": {
+      "items": {
+        "enum": [
+          "pf_dora",
+          "pm_alex",
+          "pm_santa"
+        ],
+        "type": "string"
+      },
+      "maxItems": 3,
+      "minItems": 3,
+      "title": "Voice Presets",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "source_fixture",
+    "comparison_text",
+    "voice_presets",
+    "profile_voice",
+    "profiles",
+    "timing_variants"
+  ],
+  "title": "P1CExperimentSpec",
+  "type": "object"
+}

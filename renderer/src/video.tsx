@@ -68,9 +68,9 @@ const Header: React.FC<{index: number; total: number; accent: string}> = ({index
   </div>
 );
 
-type SceneComponentProps = {scene: Scene; index: number; total: number; startFrame: number; durationFrames: number; wordTimings?: WordTiming[]};
+type SceneComponentProps = {scene: Scene; index: number; total: number; startFrame: number; durationFrames: number};
 
-const TitleCard: React.FC<SceneComponentProps> = ({scene, index, total, startFrame, durationFrames, wordTimings}) => {
+const TitleCard: React.FC<SceneComponentProps> = ({scene, index, total}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const entrance = spring({frame, fps, config: {damping: 18, stiffness: 85}});
@@ -87,12 +87,11 @@ const TitleCard: React.FC<SceneComponentProps> = ({scene, index, total, startFra
         <div style={{height: 8, width: `${line * 390}px`, marginTop: 50, borderRadius: 8, background: scene.accent, boxShadow: `0 0 40px ${scene.accent}`}} />
         <p style={{fontFamily: fonts, color: '#AFC4D6', fontSize: 43, lineHeight: 1.35, marginTop: 42, maxWidth: 820}}>{scene.subtitle}</p>
       </div>
-      <SceneCaption text={scene.narration} accent={scene.accent} sceneIndex={index} sceneStartFrame={startFrame} sceneDurationFrames={durationFrames} wordTimings={wordTimings} />
     </AbsoluteFill>
   );
 };
 
-const PanZoom: React.FC<SceneComponentProps> = ({scene, index, total, startFrame, durationFrames, wordTimings}) => {
+const PanZoom: React.FC<SceneComponentProps> = ({scene, index, total, durationFrames}) => {
   const frame = useCurrentFrame();
   const progress = interpolate(frame, [0, Math.max(1, durationFrames - 1)], [0, 1], {easing: Easing.inOut(Easing.cubic)});
   const scale = 1.06 + progress * 0.12;
@@ -113,12 +112,11 @@ const PanZoom: React.FC<SceneComponentProps> = ({scene, index, total, startFrame
         <div style={{fontFamily: fonts, color: '#183447', fontSize: 76, fontWeight: 850, lineHeight: 1.02, letterSpacing: -3}}>{scene.title}</div>
         <div style={{fontFamily: fonts, color: '#435B68', fontSize: 34, lineHeight: 1.35, marginTop: 22}}>{scene.subtitle}</div>
       </div>
-      <SceneCaption text={scene.narration} accent={scene.accent} sceneIndex={index} sceneStartFrame={startFrame} sceneDurationFrames={durationFrames} wordTimings={wordTimings} />
     </AbsoluteFill>
   );
 };
 
-const Callout: React.FC<SceneComponentProps> = ({scene, index, total, startFrame, durationFrames, wordTimings}) => {
+const Callout: React.FC<SceneComponentProps> = ({scene, index, total, durationFrames}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const pulse = 0.96 + 0.04 * Math.sin(frame / 13);
@@ -137,7 +135,6 @@ const Callout: React.FC<SceneComponentProps> = ({scene, index, total, startFrame
         </div>
         <div style={{fontFamily: fonts, display: 'flex', justifyContent: 'space-between', color: '#E9E3F5', fontSize: 25, marginTop: 18}}><span>estado verificado</span><span>{Math.round(progress)}%</span></div>
       </div>
-      <SceneCaption text={scene.narration} accent={scene.accent} sceneIndex={index} sceneStartFrame={startFrame} sceneDurationFrames={durationFrames} wordTimings={wordTimings} />
     </AbsoluteFill>
   );
 };
@@ -187,7 +184,7 @@ const TransitionedScene: React.FC<{
   if (outgoing.type === 'zoom') { opacity *= 1 - outgoingProgress; scale *= 1 + outgoingProgress * 0.08; }
   return (
     <AbsoluteFill style={{opacity, transform: `translateX(${translateX}px) scale(${scale})`, backgroundColor: '#000'}}>
-      <KnownScene scene={scene} index={index} total={total} startFrame={resolved.start_frame} durationFrames={resolved.duration_frames} wordTimings={wordTimings} />
+      <KnownScene scene={scene} index={index} total={total} startFrame={resolved.start_frame} durationFrames={resolved.duration_frames} />
     </AbsoluteFill>
   );
 };
@@ -215,6 +212,31 @@ export const VideoFactoryVideo: React.FC<VideoFactoryProps> = (props) => {
         return (
           <Sequence key={`${scene.template}-${index}`} from={resolved.start_frame} durationInFrames={resolved.duration_frames} premountFor={30}>
             <TransitionedScene scene={scene} index={index} total={props.scenes.length} resolved={resolved} incoming={incoming} wordTimings={props.wordTimings} />
+          </Sequence>
+        );
+      })}
+      {props.scenes.map((scene, index) => {
+        const resolved = resolvedScenes[index];
+        const sceneWords = (props.wordTimings ?? []).filter((word) => word.scene_index === index);
+        const captionFrom = sceneWords.length > 0
+          ? Math.max(0, Math.floor(sceneWords[0].start * props.video.fps) - 5)
+          : resolved.start_frame;
+        const captionUntil = sceneWords.length > 0
+          ? Math.min(
+              props.timeline?.total_frames ?? 720,
+              Math.ceil(sceneWords[sceneWords.length - 1].end * props.video.fps) + 5,
+            )
+          : resolved.start_frame + resolved.duration_frames;
+        return (
+          <Sequence key={`caption-${index}`} from={captionFrom} durationInFrames={Math.max(1, captionUntil - captionFrom)} premountFor={5}>
+            <SceneCaption
+              text={scene.narration}
+              accent={scene.accent}
+              sceneIndex={index}
+              sceneStartFrame={captionFrom}
+              sceneDurationFrames={Math.max(1, captionUntil - captionFrom)}
+              wordTimings={props.wordTimings}
+            />
           </Sequence>
         );
       })}

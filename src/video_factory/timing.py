@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from copy import deepcopy
 
 from .models import EasingPreset, P1BSceneSpec, TimingMode, TransitionType
 from .narration import PROFILE_NARRATIVE_PAUSES
@@ -134,3 +135,83 @@ def resolve_timeline(spec: P1BSceneSpec, timing_payload: dict) -> dict:
             "frame_quantized": True,
         },
     }
+
+
+def retime_visual_cues(timeline: dict, offset_seconds: float | None) -> dict:
+    """Move only visual scene cues; positive means visual-first, negative audio-first."""
+    result = deepcopy(timeline)
+    fps = int(result["fps"])
+    original_total = int(result["total_frames"])
+    scenes = result["scenes"]
+    for scene in scenes:
+        scene["audio_start_frame"] = scene["start_frame"]
+        scene["audio_start_seconds"] = scene["start_seconds"]
+
+    if offset_seconds is None:
+        actual_offsets = [
+            (scene["speech_start_frame"] - scene["start_frame"]) / fps
+            for scene in scenes
+        ]
+        result["av_sync"] = {
+            "strategy": "baseline",
+            "configured_offset_seconds": None,
+            "actual_offsets_seconds": [round(value, 6) for value in actual_offsets],
+            "positive_means_visual_first": True,
+        }
+        return result
+
+    offset_frames = round(offset_seconds * fps)
+    starts = [scene["speech_start_frame"] - offset_frames for scene in scenes]
+    if any(start < 0 for start in starts):
+        raise RuntimeError("Requested visual-first offset would place a scene before frame zero")
+    if any(following <= current for current, following in zip(starts, starts[1:])):
+        raise RuntimeError("Retimed visual scene starts must remain strictly increasing")
+
+    original_last_duration = int(scenes[-1]["duration_frames"])
+    for index, (scene, start) in enumerate(zip(scenes, starts, strict=True)):
+        scene["start_frame"] = start
+        scene["start_seconds"] = _seconds(start, fps)
+        if index + 1 < len(scenes):
+            duration = (
+                starts[index + 1]
+                - start
+                + int(scene["transition"]["duration_frames"])
+            )
+        else:
+            duration = original_last_duration
+        if duration <= int(scene["transition"]["duration_frames"]):
+            raise RuntimeError("Retimed visual duration cannot fit its transition")
+        scene["duration_frames"] = duration
+        scene["duration_seconds"] = _seconds(duration, fps)
+        scene["end_frame"] = start + duration
+        scene["end_seconds"] = _seconds(start + duration, fps)
+
+    for current, following in zip(scenes, scenes[1:]):
+        overlap = int(current["transition"]["duration_frames"])
+        if current["end_frame"] - overlap != following["start_frame"]:
+            raise RuntimeError("Retimed visual transition geometry is inconsistent")
+    if any(
+        current["speech_end_frame"] > following["speech_start_frame"]
+        for current, following in zip(scenes, scenes[1:])
+    ):
+        raise RuntimeError("Audio-first experiment would overlap adjacent narrations")
+
+    total_frames = max(original_total, int(scenes[-1]["end_frame"]))
+    result["total_frames"] = total_frames
+    result["total_seconds"] = _seconds(total_frames, fps)
+    result["av_sync"] = {
+        "strategy": "visual_first" if offset_seconds > 0 else "audio_first",
+        "configured_offset_seconds": offset_seconds,
+        "configured_offset_frames": offset_frames,
+        "actual_offsets_seconds": [
+            round((scene["speech_start_frame"] - scene["start_frame"]) / fps, 6)
+            for scene in scenes
+        ],
+        "positive_means_visual_first": True,
+    }
+    result["checks"] = {
+        **result["checks"],
+        "retimed_visual_geometry_consistent": True,
+        "adjacent_speech_non_overlapping": True,
+    }
+    return result

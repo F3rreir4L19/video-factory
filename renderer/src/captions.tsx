@@ -55,6 +55,12 @@ export const SceneCaption: React.FC<{
 
   const captionVisible = absoluteSeconds >= sceneWords[0].start - 0.05
     && absoluteSeconds <= sceneWords[sceneWords.length - 1].end + 0.12;
+  const timedOpacity = interpolate(
+    frame,
+    [0, Math.min(5, sceneDurationFrames / 3), Math.max(6, sceneDurationFrames - 5), sceneDurationFrames],
+    [0, 1, 1, 0],
+    {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'},
+  );
   const activeWord = sceneWords.find(
     (word) => absoluteSeconds >= word.start && absoluteSeconds < word.end,
   );
@@ -64,7 +70,7 @@ export const SceneCaption: React.FC<{
   const visibleWords = sceneWords.filter((word) => word.group_index === visibleGroup);
 
   return (
-    <div style={{...shell, opacity: captionVisible ? opacity : 0}}>
+    <div style={{...shell, opacity: captionVisible ? timedOpacity : 0}}>
       <div style={{height: 5, width: 82, borderRadius: 5, background: accent, margin: '0 auto 18px'}} />
       <div
         style={{

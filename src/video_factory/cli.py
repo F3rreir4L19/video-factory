@@ -5,7 +5,8 @@ import json
 import sys
 from pathlib import Path
 
-from .models import P1ASceneSpec, P1BSceneSpec, SceneSpec
+from .experiments_p1c import P1C_STEPS, run_p1c_experiments
+from .models import P1ASceneSpec, P1BSceneSpec, P1CExperimentSpec, SceneSpec
 from .narration_samples import generate_narration_samples
 from .pipeline import STEPS, SimulatedInterruption, read_state, run_mvp1
 from .pipeline_p1a import P1A_STEPS, run_p1a
@@ -48,6 +49,14 @@ def parser() -> argparse.ArgumentParser:
     )
     p1b_demos.add_argument("--project-root", type=Path, default=default_root())
 
+    p1c = subcommands.add_parser(
+        "run-p1c-experiments",
+        help="Generate controlled voice, profile, and audiovisual timing comparisons",
+    )
+    p1c.add_argument("--project-root", type=Path, default=default_root())
+    p1c.add_argument("--fixture", type=Path)
+    p1c.add_argument("--fail-after", choices=P1C_STEPS)
+
     schema = subcommands.add_parser("export-schema", help="Export versioned SceneSpec JSON Schema")
     schema.add_argument("--output", type=Path, default=default_root() / "schemas" / "scene-spec-v1.schema.json")
 
@@ -69,6 +78,16 @@ def parser() -> argparse.ArgumentParser:
         "--output",
         type=Path,
         default=default_root() / "schemas" / "scene-spec-v1.2.schema.json",
+    )
+
+    p1c_schema = subcommands.add_parser(
+        "export-p1c-schema",
+        help="Export the versioned P1-C experiment JSON Schema",
+    )
+    p1c_schema.add_argument(
+        "--output",
+        type=Path,
+        default=default_root() / "schemas" / "p1c-experiment-v1.schema.json",
     )
 
     comparison = subcommands.add_parser(
@@ -101,6 +120,10 @@ def main(argv: list[str] | None = None) -> int:
             result = run_p1b(args.project_root, args.fixture, args.fail_after)
         elif args.command == "run-p1b-demos":
             result = run_p1b_demos(args.project_root)
+        elif args.command == "run-p1c-experiments":
+            result = run_p1c_experiments(
+                args.project_root, args.fixture, args.fail_after
+            )
         elif args.command == "export-schema":
             args.output.parent.mkdir(parents=True, exist_ok=True)
             temporary = args.output.with_suffix(args.output.suffix + ".tmp")
@@ -131,6 +154,21 @@ def main(argv: list[str] | None = None) -> int:
             temporary.write_text(
                 json.dumps(
                     P1BSceneSpec.model_json_schema(),
+                    ensure_ascii=False,
+                    indent=2,
+                    sort_keys=True,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            temporary.replace(args.output)
+            result = {"status": "PASS", "schema": str(args.output)}
+        elif args.command == "export-p1c-schema":
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            temporary = args.output.with_suffix(args.output.suffix + ".tmp")
+            temporary.write_text(
+                json.dumps(
+                    P1CExperimentSpec.model_json_schema(),
                     ensure_ascii=False,
                     indent=2,
                     sort_keys=True,

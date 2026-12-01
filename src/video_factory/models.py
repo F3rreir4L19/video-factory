@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -64,6 +64,12 @@ class EasingPreset(StrEnum):
     EASE_IN = "ease_in"
     EASE_OUT = "ease_out"
     EASE_IN_OUT = "ease_in_out"
+
+
+class P1CTimingStrategy(StrEnum):
+    BASELINE = "baseline"
+    VISUAL_FIRST = "visual_first"
+    AUDIO_FIRST = "audio_first"
 
 
 class VideoSettings(StrictModel):
@@ -249,5 +255,44 @@ class P1BSceneSpec(StrictModel):
                 if emphasis.start_word_index <= previous_end:
                     raise ValueError("Emphasis ranges must not overlap")
                 previous_end = emphasis.end_word_index
+        return self
+
+
+class P1CTimingVariant(StrictModel):
+    strategy: P1CTimingStrategy = Field(strict=False)
+    offset_seconds: float = Field(ge=-0.5, le=0.5)
+
+    @model_validator(mode="after")
+    def require_strategy_offset(self) -> "P1CTimingVariant":
+        if self.strategy == P1CTimingStrategy.BASELINE and self.offset_seconds != 0:
+            raise ValueError("baseline offset_seconds must be zero")
+        if self.strategy == P1CTimingStrategy.VISUAL_FIRST and self.offset_seconds <= 0:
+            raise ValueError("visual_first offset_seconds must be positive")
+        if self.strategy == P1CTimingStrategy.AUDIO_FIRST and self.offset_seconds >= 0:
+            raise ValueError("audio_first offset_seconds must be negative")
+        return self
+
+
+class P1CExperimentSpec(StrictModel):
+    schema_version: Literal["1.0"]
+    source_fixture: Literal["p1b-story"]
+    comparison_text: str = Field(min_length=20, max_length=600)
+    voice_presets: list[Literal["pf_dora", "pm_alex", "pm_santa"]] = Field(
+        min_length=3, max_length=3
+    )
+    profile_voice: Literal["pf_dora"]
+    profiles: list[Annotated[NarrationProfile, Field(strict=False)]] = Field(
+        min_length=5, max_length=5
+    )
+    timing_variants: list[P1CTimingVariant] = Field(min_length=3, max_length=3)
+
+    @model_validator(mode="after")
+    def require_complete_matrix(self) -> "P1CExperimentSpec":
+        if set(self.voice_presets) != {"pf_dora", "pm_alex", "pm_santa"}:
+            raise ValueError("P1-C requires the three reviewed Kokoro voice presets")
+        if set(self.profiles) != set(NarrationProfile):
+            raise ValueError("P1-C requires all five narrative profiles")
+        if {item.strategy for item in self.timing_variants} != set(P1CTimingStrategy):
+            raise ValueError("P1-C requires baseline, visual_first, and audio_first")
         return self
 

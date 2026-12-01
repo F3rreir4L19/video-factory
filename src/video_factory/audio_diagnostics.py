@@ -61,7 +61,10 @@ def diagnose_audio_boundaries(
     for path, scheduled in zip(raw_scenes, timeline["scenes"], strict=True):
         raw, raw_rate = sf.read(path, always_2d=False)
         raw_first, raw_last = _active_bounds(raw, raw_rate)
-        start_sample = round(scheduled["start_seconds"] * composed_rate)
+        audio_start_seconds = scheduled.get(
+            "audio_start_seconds", scheduled["start_seconds"]
+        )
+        start_sample = round(audio_start_seconds * composed_rate)
         end_sample = start_sample + round(scheduled["span_seconds"] * composed_rate)
         composed_first, composed_last = _active_bounds(
             composed[start_sample:end_sample], composed_rate
@@ -70,10 +73,10 @@ def diagnose_audio_boundaries(
             final_samples[start_sample:end_sample], final_rate
         )
         expected_first = (
-            scheduled["speech_start_seconds"] - scheduled["start_seconds"] + raw_first
+            scheduled["speech_start_seconds"] - audio_start_seconds + raw_first
         )
         expected_last = (
-            scheduled["speech_start_seconds"] - scheduled["start_seconds"] + raw_last
+            scheduled["speech_start_seconds"] - audio_start_seconds + raw_last
         )
         checks = {
             "composed_onset_matches_raw_plus_margin": abs(composed_first - expected_first)

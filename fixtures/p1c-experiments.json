@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "source_fixture": "p1b-story",
+  "comparison_text": "O caminho parecia vazio, mas uma luz distante surgiu exatamente depois da última curva. Vento leve movia as folhas, e cada passo aproximava aquela pequena chama no horizonte. Já perto da casa, ela entendeu que a luz não avisava perigo; mostrava que alguém ainda esperava.",
+  "voice_presets": ["pf_dora", "pm_alex", "pm_santa"],
+  "profile_voice": "pf_dora",
+  "profiles": ["conversational", "documentary", "educational", "suspense", "energetic"],
+  "timing_variants": [
+    {"strategy": "baseline", "offset_seconds": 0.0},
+    {"strategy": "visual_first", "offset_seconds": 0.2},
+    {"strategy": "audio_first", "offset_seconds": -0.15}
+  ]
+}
