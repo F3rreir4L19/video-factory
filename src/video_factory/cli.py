@@ -5,8 +5,10 @@ import json
 import sys
 from pathlib import Path
 
-from .models import SceneSpec
+from .models import P1ASceneSpec, SceneSpec
 from .pipeline import STEPS, SimulatedInterruption, read_state, run_mvp1
+from .pipeline_p1a import P1A_STEPS, run_p1a
+from .tts_comparison import generate_tts_comparison
 
 
 def default_root() -> Path:
@@ -22,8 +24,33 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--fixture", type=Path)
     run.add_argument("--fail-after", choices=STEPS)
 
+    p1a = subcommands.add_parser(
+        "run-p1a",
+        help="Generate the P1-A reference with local Kokoro and word-highlight captions",
+    )
+    p1a.add_argument("--project-root", type=Path, default=default_root())
+    p1a.add_argument("--fixture", type=Path)
+    p1a.add_argument("--fail-after", choices=P1A_STEPS)
+
     schema = subcommands.add_parser("export-schema", help="Export versioned SceneSpec JSON Schema")
     schema.add_argument("--output", type=Path, default=default_root() / "schemas" / "scene-spec-v1.schema.json")
+
+    p1a_schema = subcommands.add_parser(
+        "export-p1a-schema",
+        help="Export the versioned P1-A SceneSpec JSON Schema",
+    )
+    p1a_schema.add_argument(
+        "--output",
+        type=Path,
+        default=default_root() / "schemas" / "scene-spec-v1.1.schema.json",
+    )
+
+    comparison = subcommands.add_parser(
+        "compare-tts",
+        help="Generate matched Kokoro/eSpeak pt-BR samples for human review",
+    )
+    comparison.add_argument("--project-root", type=Path, default=default_root())
+    comparison.add_argument("--text-file", type=Path)
 
     state = subcommands.add_parser("show-state", help="Print run/step/artifact state")
     state.add_argument("--project-root", type=Path, default=default_root())
@@ -35,6 +62,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "run-mvp1":
             result = run_mvp1(args.project_root, args.fixture, args.fail_after)
+        elif args.command == "run-p1a":
+            result = run_p1a(args.project_root, args.fixture, args.fail_after)
         elif args.command == "export-schema":
             args.output.parent.mkdir(parents=True, exist_ok=True)
             temporary = args.output.with_suffix(args.output.suffix + ".tmp")
@@ -44,6 +73,23 @@ def main(argv: list[str] | None = None) -> int:
             )
             temporary.replace(args.output)
             result = {"status": "PASS", "schema": str(args.output)}
+        elif args.command == "export-p1a-schema":
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            temporary = args.output.with_suffix(args.output.suffix + ".tmp")
+            temporary.write_text(
+                json.dumps(
+                    P1ASceneSpec.model_json_schema(),
+                    ensure_ascii=False,
+                    indent=2,
+                    sort_keys=True,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            temporary.replace(args.output)
+            result = {"status": "PASS", "schema": str(args.output)}
+        elif args.command == "compare-tts":
+            result = generate_tts_comparison(args.project_root, args.text_file)
         else:
             result = read_state(args.project_root)
         print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))

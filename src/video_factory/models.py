@@ -37,6 +37,19 @@ class VoiceSettings(StrictModel):
     speed: int = Field(ge=120, le=180)
 
 
+class KokoroVoiceSettings(StrictModel):
+    provider: Literal["kokoro-onnx"]
+    language: Literal["pt-BR"]
+    preset: Literal["pf_dora", "pm_alex", "pm_santa"]
+    speed: float = Field(ge=0.5, le=2.0)
+
+
+class CaptionSettings(StrictModel):
+    preset: Literal["karaoke-card-v1"]
+    max_words_per_group: int = Field(ge=2, le=6)
+    max_characters_per_group: int = Field(ge=20, le=42)
+
+
 class Scene(StrictModel):
     template: TemplateName = Field(strict=False)
     visual_preset: VisualPreset = Field(strict=False)
@@ -62,6 +75,27 @@ class SceneSpec(StrictModel):
         ]
         if [scene.template for scene in self.scenes] != expected:
             raise ValueError("MVP1 requires title_card, pan_zoom, callout in that order")
+        if sum(scene.duration_seconds for scene in self.scenes) != self.video.duration_seconds:
+            raise ValueError("Scene durations must equal video duration")
+        return self
+
+
+class P1ASceneSpec(StrictModel):
+    schema_version: Literal["1.1"]
+    video: VideoSettings
+    voice: KokoroVoiceSettings
+    captions: CaptionSettings
+    scenes: list[Scene] = Field(min_length=3, max_length=3)
+
+    @model_validator(mode="after")
+    def require_known_sequence(self) -> "P1ASceneSpec":
+        expected = [
+            TemplateName.TITLE_CARD,
+            TemplateName.PAN_ZOOM,
+            TemplateName.CALLOUT,
+        ]
+        if [scene.template for scene in self.scenes] != expected:
+            raise ValueError("P1-A requires title_card, pan_zoom, callout in that order")
         if sum(scene.duration_seconds for scene in self.scenes) != self.video.duration_seconds:
             raise ValueError("Scene durations must equal video duration")
         return self

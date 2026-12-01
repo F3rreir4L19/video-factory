@@ -39,3 +39,11 @@ def test_versioned_schema_is_committed() -> None:
     assert schema["title"] == "SceneSpec"
     assert schema["additionalProperties"] is False
 
+
+def test_p1a_versioned_schema_is_committed() -> None:
+    schema = json.loads(
+        (ROOT / "schemas" / "scene-spec-v1.1.schema.json").read_text(encoding="utf-8")
+    )
+    assert schema["title"] == "P1ASceneSpec"
+    assert schema["additionalProperties"] is False
+

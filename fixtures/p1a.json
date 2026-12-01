@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.1",
+  "video": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "duration_seconds": 24,
+    "background": "#07111F"
+  },
+  "voice": {
+    "provider": "kokoro-onnx",
+    "language": "pt-BR",
+    "preset": "pf_dora",
+    "speed": 1.0
+  },
+  "captions": {
+    "preset": "karaoke-card-v1",
+    "max_words_per_group": 5,
+    "max_characters_per_group": 34
+  },
+  "scenes": [
+    {
+      "template": "title_card",
+      "visual_preset": "midnight_cyan",
+      "duration_seconds": 8,
+      "title": "Ideias ganham movimento",
+      "subtitle": "Uma referência local com voz e ritmo verificáveis.",
+      "narration": "Em 2026, ideias claras ganham força quando texto, som e movimento trabalham juntos.",
+      "accent": "#35D4FF"
+    },
+    {
+      "template": "pan_zoom",
+      "visual_preset": "paper_map",
+      "duration_seconds": 8,
+      "title": "Da API à cena",
+      "subtitle": "Cada palavra deixa uma trilha temporal explícita.",
+      "narration": "Da API à cena, cada etapa local deixa áudio e legendas que podem ser verificados.",
+      "accent": "#FFCA5C"
+    },
+    {
+      "template": "callout",
+      "visual_preset": "signal_violet",
+      "duration_seconds": 8,
+      "title": "Retomada seletiva",
+      "subtitle": "Falhou? O processo conserva tudo que já é válido.",
+      "narration": "Se algo falhar, o processo retoma do ponto certo, sem repetir trabalho já validado.",
+      "accent": "#B89CFF"
+    }
+  ]
+}

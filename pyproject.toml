@@ -12,6 +12,11 @@ dependencies = ["pydantic==2.12.5"]
 
 [project.optional-dependencies]
 dev = ["pytest==9.0.1"]
+p1a = [
+  "kokoro-onnx==0.6.1",
+  "onnxruntime==1.32.0",
+  "soundfile==0.13.1",
+]
 
 [project.scripts]
 video-factory = "video_factory.cli:main"

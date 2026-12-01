@@ -1,0 +1,209 @@
+from __future__ import annotations
+
+import importlib.metadata
+import json
+import re
+import resource
+import tempfile
+import time
+from dataclasses import asdict
+from pathlib import Path
+
+from video_factory.hashing import sha256_file
+from video_factory.models import P1ASceneSpec
+from video_factory.subprocesses import run_command
+
+
+KOKORO_MODEL_SHA256 = "beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a"
+KOKORO_VOICES_SHA256 = "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"
+
+
+def _atomic_json(path: Path, value: object) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(
+        json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    temporary.replace(path)
+
+
+class KokoroOnnxTTS:
+    name = "kokoro-onnx"
+    version = "0.6.1-provider-v2"
+    loudness_filter = "loudnorm=I=-20:LRA=7:TP=-2"
+
+    def __init__(self, model: Path, voices: Path, ffmpeg: str = "ffmpeg"):
+        self.model = model
+        self.voices = voices
+        self.ffmpeg = ffmpeg
+        self._require_artifact(self.model, KOKORO_MODEL_SHA256)
+        self._require_artifact(self.voices, KOKORO_VOICES_SHA256)
+
+    @staticmethod
+    def _require_artifact(path: Path, expected_sha256: str) -> None:
+        if not path.is_file():
+            raise RuntimeError(
+                f"Missing local Kokoro artifact: {path}. Run scripts/setup-kokoro.sh first."
+            )
+        actual = sha256_file(path)
+        if actual != expected_sha256:
+            raise RuntimeError(
+                f"Kokoro artifact checksum mismatch for {path}: expected "
+                f"{expected_sha256}, got {actual}"
+            )
+
+    def synthesize(
+        self,
+        spec: P1ASceneSpec,
+        output: Path,
+        scenes_dir: Path,
+        timing_output: Path,
+    ) -> dict:
+        try:
+            import soundfile as sf
+            from kokoro_onnx import Kokoro
+        except ImportError as error:
+            raise RuntimeError(
+                "Kokoro dependencies are not installed; run "
+                ".venv/bin/pip install -e '.[p1a]'"
+            ) from error
+
+        started = time.monotonic()
+        load_started = time.monotonic()
+        kokoro = Kokoro(str(self.model), str(self.voices))
+        model_load_seconds = time.monotonic() - load_started
+        if not kokoro.has_timings:
+            raise RuntimeError("The configured Kokoro export has no duration output")
+
+        output.parent.mkdir(parents=True, exist_ok=True)
+        scenes_dir.mkdir(parents=True, exist_ok=True)
+        scene_paths: list[Path] = []
+        timing_scenes: list[dict] = []
+
+        with tempfile.TemporaryDirectory(prefix="video-factory-kokoro-") as temp_dir:
+            temp = Path(temp_dir)
+            for index, scene in enumerate(spec.scenes):
+                scene_started = time.monotonic()
+                samples, sample_rate, timings = kokoro.create_timed(
+                    scene.narration,
+                    voice=spec.voice.preset,
+                    speed=spec.voice.speed,
+                    lang="pt-br",
+                )
+                inference_seconds = time.monotonic() - scene_started
+                raw_duration = len(samples) / sample_rate
+                if raw_duration >= scene.duration_seconds:
+                    raise RuntimeError(
+                        f"Scene {index + 1} narration is {raw_duration:.3f}s but its "
+                        f"slot is {scene.duration_seconds}s; refusing to truncate speech"
+                    )
+
+                raw_path = temp / f"scene-{index + 1:02d}-raw.wav"
+                sf.write(raw_path, samples, sample_rate, subtype="PCM_16")
+                scene_path = scenes_dir / f"scene-{index + 1:02d}.wav"
+                temporary_scene = scene_path.with_name(f".{scene_path.stem}.tmp.wav")
+                run_command(
+                    [
+                        self.ffmpeg,
+                        "-v",
+                        "error",
+                        "-y",
+                        "-i",
+                        str(raw_path),
+                        "-af",
+                        f"apad,atrim=duration={scene.duration_seconds}",
+                        "-ar",
+                        "48000",
+                        "-ac",
+                        "1",
+                        str(temporary_scene),
+                    ]
+                )
+                temporary_scene.replace(scene_path)
+                scene_paths.append(scene_path)
+
+                source_tokens = re.findall(r"\S+", scene.narration)
+                phonemes = kokoro.tokenizer.phonemize(scene.narration, "pt-br")
+                token_group_counts = [
+                    len(kokoro.tokenizer.phonemize(token, "pt-br").split())
+                    for token in source_tokens
+                ]
+                phoneme_group_count = len(phonemes.split())
+                if sum(token_group_counts) != phoneme_group_count:
+                    raise RuntimeError(
+                        f"Scene {index + 1} source-to-phoneme segmentation is not exact: "
+                        f"{sum(token_group_counts)} token groups vs {phoneme_group_count} "
+                        "utterance groups"
+                    )
+                timing_scenes.append(
+                    {
+                        "scene_index": index,
+                        "text": scene.narration,
+                        "slot_duration_seconds": scene.duration_seconds,
+                        "raw_duration_seconds": round(raw_duration, 6),
+                        "inference_seconds": round(inference_seconds, 6),
+                        "rtf": round(inference_seconds / raw_duration, 6),
+                        "sample_rate": sample_rate,
+                        "phonemes": phonemes,
+                        "phoneme_group_count": phoneme_group_count,
+                        "source_tokens": [
+                            {"text": token, "phoneme_group_count": group_count}
+                            for token, group_count in zip(source_tokens, token_group_counts)
+                        ],
+                        "phoneme_timings": [asdict(timing) for timing in timings],
+                    }
+                )
+
+            temporary_output = output.with_suffix(".tmp.wav")
+            command = [self.ffmpeg, "-v", "error", "-y"]
+            for path in scene_paths:
+                command.extend(["-i", str(path)])
+            inputs = "".join(f"[{index}:a]" for index in range(len(scene_paths)))
+            command.extend(
+                [
+                    "-filter_complex",
+                    (
+                        f"{inputs}concat=n={len(scene_paths)}:v=0:a=1[joined];"
+                        f"[joined]{self.loudness_filter}[out]"
+                    ),
+                    "-map",
+                    "[out]",
+                    "-ar",
+                    "48000",
+                    "-ac",
+                    "1",
+                    str(temporary_output),
+                ]
+            )
+            run_command(command)
+            temporary_output.replace(output)
+
+        timing_payload = {
+            "schema_version": "1.0",
+            "provider": self.name,
+            "provider_version": importlib.metadata.version("kokoro-onnx"),
+            "model_sha256": KOKORO_MODEL_SHA256,
+            "voices_sha256": KOKORO_VOICES_SHA256,
+            "voice": spec.voice.preset,
+            "language": "pt-BR",
+            "timing_kind": "model_predicted_phoneme_duration",
+            "independent_forced_alignment": False,
+            "scenes": timing_scenes,
+        }
+        _atomic_json(timing_output, timing_payload)
+        return {
+            "provider": self.name,
+            "provider_version": importlib.metadata.version("kokoro-onnx"),
+            "voice": spec.voice.preset,
+            "language": "pt-BR",
+            "generated_locally": True,
+            "model_load_seconds": round(model_load_seconds, 6),
+            "elapsed_seconds_provider": round(time.monotonic() - started, 6),
+            "scene_rtf": [scene["rtf"] for scene in timing_scenes],
+            "peak_rss_kb": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+            "alignment_granularity": "phoneme-predicted",
+            "model_sha256": KOKORO_MODEL_SHA256,
+            "voices_sha256": KOKORO_VOICES_SHA256,
+            "loudness_filter": self.loudness_filter,
+        }

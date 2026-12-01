@@ -6,7 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from video_factory.hashing import stable_hash
-from video_factory.models import SceneSpec
+from video_factory.models import P1ASceneSpec, SceneSpec
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -53,4 +53,19 @@ def test_fingerprint_is_stable_and_changes_with_input() -> None:
     assert stable_hash(first) == stable_hash(copy.deepcopy(first))
     second["scenes"][0]["title"] += "!"
     assert stable_hash(first) != stable_hash(second)
+
+
+def test_p1a_fixture_is_strict_and_valid() -> None:
+    data = json.loads((ROOT / "fixtures" / "p1a.json").read_text(encoding="utf-8"))
+    spec = P1ASceneSpec.model_validate(data)
+    assert spec.voice.provider == "kokoro-onnx"
+    assert spec.voice.preset == "pf_dora"
+    assert spec.captions.max_words_per_group == 5
+
+
+def test_p1a_rejects_unreviewed_remote_provider() -> None:
+    data = json.loads((ROOT / "fixtures" / "p1a.json").read_text(encoding="utf-8"))
+    data["voice"]["provider"] = "paid-cloud-tts"
+    with pytest.raises(ValidationError):
+        P1ASceneSpec.model_validate(data)
 

@@ -59,13 +59,20 @@ def atomic_json(path: Path, value: object) -> None:
 
 
 class Pipeline:
-    def __init__(self, project_root: Path, fixture: Path, fail_after: str | None = None):
+    def __init__(
+        self,
+        project_root: Path,
+        fixture: Path,
+        fail_after: str | None = None,
+        *,
+        run_prefix: str = "mvp1",
+    ):
         self.root = project_root.resolve()
         self.fixture = fixture.resolve()
         self.fail_after = fail_after
         self.build = self.root / "build"
         self.input_hash = sha256_file(self.fixture)
-        self.run_id = f"mvp1-{self.input_hash[:16]}"
+        self.run_id = f"{run_prefix}-{self.input_hash[:16]}"
         self.invocation_id = uuid.uuid4().hex[:12]
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S.%fZ")
         self.log_path = self.build / "logs" / f"{stamp}-{self.invocation_id}.jsonl"

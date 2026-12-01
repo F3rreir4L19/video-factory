@@ -10,6 +10,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
+import {SceneCaption, type WordTiming} from './captions';
 
 type TemplateName = 'title_card' | 'pan_zoom' | 'callout';
 type VisualPreset = 'midnight_cyan' | 'paper_map' | 'signal_violet';
@@ -25,30 +26,18 @@ type Scene = {
 };
 
 export type VideoFactoryProps = {
-  schema_version: '1.0';
+  schema_version: '1.0' | '1.1';
   video: {width: 1080; height: 1920; fps: 30; duration_seconds: 24; background: string};
-  voice: {provider: 'espeak-ng'; language: 'pt-BR'; preset: 'pt-br-default'; speed: number};
+  voice:
+    | {provider: 'espeak-ng'; language: 'pt-BR'; preset: 'pt-br-default'; speed: number}
+    | {provider: 'kokoro-onnx'; language: 'pt-BR'; preset: 'pf_dora' | 'pm_alex' | 'pm_santa'; speed: number};
+  captions?: {preset: 'karaoke-card-v1'; max_words_per_group: number; max_characters_per_group: number};
+  wordTimings?: WordTiming[];
   scenes: [Scene, Scene, Scene] | Scene[];
   audioFile: string;
 };
 
 const fonts = 'Inter, DejaVu Sans, Liberation Sans, sans-serif';
-
-const Caption: React.FC<{text: string; accent: string}> = ({text, accent}) => {
-  const frame = useCurrentFrame();
-  const opacity = interpolate(frame, [5, 18, 220, 238], [0, 1, 1, 0], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-  return (
-    <div style={{position: 'absolute', left: 70, right: 70, bottom: 104, opacity}}>
-      <div style={{height: 5, width: 82, borderRadius: 5, background: accent, margin: '0 auto 22px'}} />
-      <div style={{fontFamily: fonts, fontSize: 45, lineHeight: 1.28, fontWeight: 650, textAlign: 'center', color: '#F7FAFC', background: 'rgba(1, 7, 16, 0.84)', border: '1px solid rgba(255,255,255,0.13)', borderRadius: 30, padding: '26px 34px 30px', boxShadow: '0 18px 54px rgba(0,0,0,0.35)'}}>
-        {text}
-      </div>
-    </div>
-  );
-};
 
 const Header: React.FC<{index: number; accent: string}> = ({index, accent}) => (
   <div style={{position: 'absolute', top: 66, left: 68, right: 68, display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: fonts, color: '#DCE9F3', fontSize: 23, letterSpacing: 3, textTransform: 'uppercase'}}>
@@ -57,7 +46,7 @@ const Header: React.FC<{index: number; accent: string}> = ({index, accent}) => (
   </div>
 );
 
-const TitleCard: React.FC<{scene: Scene}> = ({scene}) => {
+const TitleCard: React.FC<{scene: Scene; wordTimings?: WordTiming[]}> = ({scene, wordTimings}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const entrance = spring({frame, fps, config: {damping: 18, stiffness: 85}});
@@ -74,12 +63,12 @@ const TitleCard: React.FC<{scene: Scene}> = ({scene}) => {
         <div style={{height: 8, width: `${line * 390}px`, marginTop: 50, borderRadius: 8, background: scene.accent, boxShadow: `0 0 40px ${scene.accent}`}} />
         <p style={{fontFamily: fonts, color: '#AFC4D6', fontSize: 43, lineHeight: 1.35, marginTop: 42, maxWidth: 820}}>{scene.subtitle}</p>
       </div>
-      <Caption text={scene.narration} accent={scene.accent} />
+      <SceneCaption text={scene.narration} accent={scene.accent} sceneIndex={0} wordTimings={wordTimings} />
     </AbsoluteFill>
   );
 };
 
-const PanZoom: React.FC<{scene: Scene}> = ({scene}) => {
+const PanZoom: React.FC<{scene: Scene; wordTimings?: WordTiming[]}> = ({scene, wordTimings}) => {
   const frame = useCurrentFrame();
   const progress = interpolate(frame, [0, 239], [0, 1], {easing: Easing.inOut(Easing.cubic)});
   const scale = 1.06 + progress * 0.12;
@@ -100,12 +89,12 @@ const PanZoom: React.FC<{scene: Scene}> = ({scene}) => {
         <div style={{fontFamily: fonts, color: '#183447', fontSize: 76, fontWeight: 850, lineHeight: 1.02, letterSpacing: -3}}>{scene.title}</div>
         <div style={{fontFamily: fonts, color: '#435B68', fontSize: 34, lineHeight: 1.35, marginTop: 22}}>{scene.subtitle}</div>
       </div>
-      <Caption text={scene.narration} accent={scene.accent} />
+      <SceneCaption text={scene.narration} accent={scene.accent} sceneIndex={1} wordTimings={wordTimings} />
     </AbsoluteFill>
   );
 };
 
-const Callout: React.FC<{scene: Scene}> = ({scene}) => {
+const Callout: React.FC<{scene: Scene; wordTimings?: WordTiming[]}> = ({scene, wordTimings}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const pulse = 0.96 + 0.04 * Math.sin(frame / 13);
@@ -124,16 +113,16 @@ const Callout: React.FC<{scene: Scene}> = ({scene}) => {
         </div>
         <div style={{fontFamily: fonts, display: 'flex', justifyContent: 'space-between', color: '#E9E3F5', fontSize: 25, marginTop: 18}}><span>estado verificado</span><span>{Math.round(progress)}%</span></div>
       </div>
-      <Caption text={scene.narration} accent={scene.accent} />
+      <SceneCaption text={scene.narration} accent={scene.accent} sceneIndex={2} wordTimings={wordTimings} />
     </AbsoluteFill>
   );
 };
 
-const KnownScene: React.FC<{scene: Scene}> = ({scene}) => {
+const KnownScene: React.FC<{scene: Scene; wordTimings?: WordTiming[]}> = ({scene, wordTimings}) => {
   switch (scene.template) {
-    case 'title_card': return <TitleCard scene={scene} />;
-    case 'pan_zoom': return <PanZoom scene={scene} />;
-    case 'callout': return <Callout scene={scene} />;
+    case 'title_card': return <TitleCard scene={scene} wordTimings={wordTimings} />;
+    case 'pan_zoom': return <PanZoom scene={scene} wordTimings={wordTimings} />;
+    case 'callout': return <Callout scene={scene} wordTimings={wordTimings} />;
   }
 };
 
@@ -142,7 +131,7 @@ export const VideoFactoryVideo: React.FC<VideoFactoryProps> = (props) => (
     <Audio src={staticFile(props.audioFile)} />
     {props.scenes.map((scene, index) => (
       <Sequence key={scene.template} from={index * 240} durationInFrames={240} premountFor={30}>
-        <KnownScene scene={scene} />
+        <KnownScene scene={scene} wordTimings={props.wordTimings} />
       </Sequence>
     ))}
   </AbsoluteFill>
