@@ -118,3 +118,94 @@ sha256sum build/video/video-factory-mvp1.mp4
 ffplay -autoexit build/video/video-factory-mvp1.mp4
 ```
 
+---
+
+# Evidência P1-A — qualidade audiovisual
+
+Data: 2026-11-30. Esta seção é aditiva; MVP2 não foi iniciado.
+
+## Artefato de referência
+
+```text
+/home/levi/video-factory/build/video/video-factory-p1a.mp4
+SHA-256 bca07b5c5a72b07c61c4fc7b932e88bcf3d3fb334b253975fdffdc52f08767e8
+tamanho 4.404.634 bytes
+duração 24,000 s
+```
+
+`ffprobe`: vídeo H.264 `yuv420p`, 1080×1920, 30/1 FPS; áudio AAC 48 kHz estéreo; legenda `mov_text` idioma `por`. Decodificação integral com `ffmpeg -xerror`: **PASS**. O relatório está em `build/p1a/qa/qa-report.json`.
+
+Captions visíveis são queimadas pelo Remotion e independem do stream do player. O stream SRT/mov_text e o ASS continuam disponíveis. O contact sheet e os frames 4/12/20 mostram o destaque ativo dentro de margens laterais de 70 px e inferior de 104 px; aceite visual humano: **NOT_DONE**.
+
+| amostra visual | SHA-256 |
+|---|---|
+| frame 4 s | `9216ca50e20851479360c9bcd41fc61d1f4f1bc691d3a161caa4f215ef30cc74` |
+| frame 12 s | `d60d897204ae6734e75f2c587cb5bdefed366b41519f8aebcd0933a4f53628a1` |
+| frame 20 s | `274b9503f27c16be204f893fa02cd423b99764236d4130ee35969bd81f1ef731` |
+| contact sheet | `69cbcb841cd57929ddfc94d47dde840d25938460b7f2b9e90829ae0b120fb1f8` |
+
+## TTS
+
+Kokoro ONNX 0.6.1, modelo FP32 e vozes validados antes do uso:
+
+- modelo SHA `beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a`;
+- vozes SHA `bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d`;
+- execução CPU, local, sem API ou custo incremental;
+- normalização EBU R128 `I=-20:LRA=7:TP=-2`; MP4 medido em média -20,6 dB e pico -2,0 dB;
+- eSpeak NG preservado por `run-mvp1` e como quarta amostra comparativa.
+
+Benchmark isolado do texto comparativo: Kokoro RTF 0,763–0,871, load 1,566 s, pico 1.005.320 KiB; eSpeak RTF 0,00485. Detalhes e hashes: `docs/p1a/TTS-EVALUATION.md` e `build/p1a/audio-comparison/manifest.json`.
+
+As quatro amostras foram geradas com números, moeda, siglas, pausas e nomes. Naturalidade/pronúncia/seleção: **NOT_DONE**, pois não houve escuta humana. `pf_dora` é só a candidata usada no vídeo de referência.
+
+## Timestamps e captions
+
+`build/p1a/captions/words.pt-BR.json` registra:
+
+- 42 palavras e cobertura lexical 1,0;
+- zero tokens não correspondidos;
+- tempos finitos, monotônicos, não sobrepostos e dentro do vídeo;
+- 10 grupos; máximo observado 5 palavras e 29 caracteres;
+- `independent_forced_alignment=false`;
+- `quality_status=NOT_DONE`.
+
+O método projeta durações de fonemas do próprio Kokoro, portanto a integridade estrutural é **PASS**, mas precisão absoluta contra limites humanos é **NOT_DONE**. MFA 3.4.5 é candidato principal para validação e WhisperX 3.8.6 é comparador. Motivos, pesos, licenças e gate proposto: `docs/p1a/ALIGNMENT-EVALUATION.md`.
+
+## Recuperação e cache
+
+- primeira execução: invocação `bda95862813e`, sete etapas executadas, QA técnico PASS;
+- no-op pré-normalização: `9f9afb563123`, sete cache hits, zero etapas executadas, 1,05 s;
+- corrupção controlada apenas do ASS: `6d84127954db`, cache hits `validate`/`tts`; regenerou `align` e dependentes; MP4 retornou ao SHA anterior;
+- `--fail-after align`: exit 75 depois de gravar alinhamento válido;
+- retomada `8ee9d8c8df72`: sete cache hits, zero etapas executadas, mesmo SHA anterior.
+
+Depois da medição objetiva de -26,9 dB médio/-6,3 dB pico, o provider recebeu normalização local. A invocação final `29223bc85e61` preservou `validate`, regenerou TTS e dependentes, e terminou com QA PASS e o SHA atual acima.
+O no-op final normalizado `7b7f5cfb82cf` teve sete cache hits, zero etapas executadas e concluiu em 1,19 s com o SHA atual.
+
+O MVP1 preservado foi reexecutado após a extensão: invocação `34c30e6f3c60`, seis etapas e QA PASS, SHA atual `9d934e2f76798100ae885600f0c8b5ffde7107d8bb7524953f2ea5ee2cec329e`.
+
+## Testes e dependências
+
+```text
+pytest: 17 passed
+TypeScript: npm run typecheck PASS
+pip check: No broken requirements found
+npm audit --omit=dev: 0 vulnerabilities
+```
+
+## Matriz P1-A
+
+| requisito | resultado | observação |
+|---|---|---|
+| Kokoro pt-BR local/CPU + amostras iguais | PASS técnico | quatro WAVs e manifesto |
+| escolha/naturalidade vocal | NOT_DONE | exige escuta humana |
+| eSpeak fallback e MVP1 preservados | PASS | compatibilidade real executada |
+| timestamps por palavra estruturais | PASS | 42/42, monotônicos, sem overlap |
+| precisão temporal suficiente | NOT_DONE | sem gold humano pt-BR |
+| captions queimadas + SRT/ASS | PASS técnico | frames, JSON, SRT, ASS, mov_text |
+| aceite visual humano | NOT_DONE | checklist entregue |
+| 1080×1920/30/H.264/AAC/decode | PASS | ffprobe + decode integral |
+| cache/no-op/seletiva/retomada | PASS | invocações acima |
+| zero custo incremental/API paga | PASS | runtimes/modelos locais |
+| MVP2 não iniciado | PASS | sem serviços/publicação/dashboard |
+

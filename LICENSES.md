@@ -13,6 +13,12 @@ Verificação em 2026-11-30. Este arquivo é informativo, não aconselhamento ju
 | Motion Canvas | 3.17.2 | MIT | somente experimento comparativo; não é runtime vencedor |
 | FFmpeg do Ubuntu | 6.1.1-3ubuntu5 | GPL habilitada neste build | executável externo; redistribuição/binário empacotado exige revisão. H.264/AAC podem envolver patentes conforme jurisdição. |
 | eSpeak NG | 1.51 | GPL-3.0-or-later | binário Ubuntu extraído localmente; dados já presentes no host. Saída de voz criada a partir do roteiro próprio. |
+| Kokoro-82M v1.0 | artefato SHA `beb0…df3a` | Apache-2.0 | pesos oficiais convertidos para ONNX; 326 MB, não versionados no Git |
+| vozes Kokoro v1.0 | artefato SHA `bca6…bf7d` | Apache-2.0 conforme model card | 54 embeddings; P1-A usa `pf_dora` como candidata, não como voz aprovada |
+| kokoro-onnx | 0.6.1 | MIT; wrapper comunitário | execução CPU local; não é mantido por hexgrad |
+| ONNX Runtime | 1.32.0 | MIT | runtime CPU local |
+| phonemizer | 3.6.0 | GPL-3.0-or-later | dependência de G2P do wrapper ONNX |
+| espeakng-loader | 0.2.4 | wrapper MIT; eSpeak/dados GPL-3.0-or-later | distribui a biblioteca/dados usados pelo phonemizer |
 | Chromium snap | 157.0.8103.38 | múltiplas licenças open source | executável do host, não redistribuído |
 | pytest | 9.0.1 | MIT | somente desenvolvimento/teste |
 
@@ -27,8 +33,12 @@ Fontes oficiais:
 - SQLite: https://sqlite.org/copyright.html
 - FFmpeg: https://ffmpeg.org/legal.html
 - eSpeak NG: https://github.com/espeak-ng/espeak-ng/blob/master/COPYING
+- Kokoro/model card/vozes: https://huggingface.co/hexgrad/Kokoro-82M e https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md
+- kokoro-onnx: https://github.com/thewh1teagle/kokoro-onnx e https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.1
+- ONNX Runtime: https://github.com/microsoft/onnxruntime/blob/main/LICENSE
+- phonemizer: https://github.com/bootphon/phonemizer/blob/master/LICENSE
 
-Não foram usados foto, vídeo, música, voz remota ou outro asset de terceiros. Os visuais são CSS/SVG próprios; o roteiro neutro está versionado no fixture.
+Não foram usados foto, vídeo, música ou voz remota. Os visuais são CSS/SVG próprios; o roteiro neutro está versionado no fixture. Pesos e embeddings de voz locais são ativos de terceiros sob a licença declarada. Redistribuir um aplicativo/container fechado contendo `phonemizer`/eSpeak exige revisão de conformidade GPL e de eventuais direitos de personalidade da voz.
 
 Auditoria final do runtime vencedor: `npm audit --omit=dev` reportou 0 vulnerabilidades e `pip check` reportou dependências consistentes. O experimento Motion Canvas reportou 4 vulnerabilidades (1 high, 3 moderate) na árvore Vite 5 exigida pelo peer de 3.17.2, sem correção automática compatível; ele não integra o runtime escolhido.
 
