@@ -19,7 +19,7 @@ def _active_bounds(samples, sample_rate: int) -> tuple[float, float]:
     active = np.flatnonzero(np.abs(mono) >= peak * 0.001)
     if len(active) == 0:
         raise RuntimeError("Cannot locate active audio samples")
-    return active[0] / sample_rate, active[-1] / sample_rate
+    return float(active[0] / sample_rate), float(active[-1] / sample_rate)
 
 
 def diagnose_audio_boundaries(
@@ -60,8 +60,6 @@ def diagnose_audio_boundaries(
     tolerance = 0.08
     for path, scheduled in zip(raw_scenes, timeline["scenes"], strict=True):
         raw, raw_rate = sf.read(path, always_2d=False)
-        if raw_rate != composed_rate:
-            raise RuntimeError("Raw and composed sample rates differ")
         raw_first, raw_last = _active_bounds(raw, raw_rate)
         start_sample = round(scheduled["start_seconds"] * composed_rate)
         end_sample = start_sample + round(scheduled["span_seconds"] * composed_rate)
@@ -92,6 +90,7 @@ def diagnose_audio_boundaries(
                 "raw": {
                     "path": str(path),
                     "sha256": sha256_file(path),
+                    "sample_rate": raw_rate,
                     "first_active_seconds": round(raw_first, 6),
                     "last_active_seconds": round(raw_last, 6),
                 },

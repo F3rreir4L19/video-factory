@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from .models import P1ASceneSpec, P1BSceneSpec, SceneSpec
+from .narration_samples import generate_narration_samples
 from .pipeline import STEPS, SimulatedInterruption, read_state, run_mvp1
 from .pipeline_p1a import P1A_STEPS, run_p1a
 from .pipeline_p1b import P1B_STEPS, run_p1b, run_p1b_demos
@@ -77,6 +78,13 @@ def parser() -> argparse.ArgumentParser:
     comparison.add_argument("--project-root", type=Path, default=default_root())
     comparison.add_argument("--text-file", type=Path)
 
+    p1b_samples = subcommands.add_parser(
+        "generate-p1b-narration-samples",
+        help="Generate matched Kokoro samples for the five P1-B narrative profiles",
+    )
+    p1b_samples.add_argument("--project-root", type=Path, default=default_root())
+    p1b_samples.add_argument("--text-file", type=Path)
+
     state = subcommands.add_parser("show-state", help="Print run/step/artifact state")
     state.add_argument("--project-root", type=Path, default=default_root())
     return root
@@ -134,6 +142,8 @@ def main(argv: list[str] | None = None) -> int:
             result = {"status": "PASS", "schema": str(args.output)}
         elif args.command == "compare-tts":
             result = generate_tts_comparison(args.project_root, args.text_file)
+        elif args.command == "generate-p1b-narration-samples":
+            result = generate_narration_samples(args.project_root, args.text_file)
         else:
             result = read_state(args.project_root)
         print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))

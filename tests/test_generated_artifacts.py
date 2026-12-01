@@ -58,3 +58,28 @@ def test_p1b_versioned_schema_is_committed_and_current() -> None:
     assert schema["title"] == "P1BSceneSpec"
     assert schema["additionalProperties"] is False
 
+
+@pytest.mark.skipif(
+    not (ROOT / "build" / "video" / "video-factory-p1b-p1b-informative.mp4").is_file()
+    or not (ROOT / "build" / "video" / "video-factory-p1b-p1b-story.mp4").is_file(),
+    reason="P1-B demonstration videos have not been generated",
+)
+def test_generated_p1b_demonstrations_match_their_timelines() -> None:
+    for name in ("p1b-informative", "p1b-story"):
+        video = ROOT / "build" / "video" / f"video-factory-p1b-{name}.mp4"
+        timeline = json.loads(
+            (ROOT / "build" / "p1b" / name / "timing" / "timeline-plan.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        report = json.loads(
+            (ROOT / "build" / "p1b" / name / "qa" / "qa-report.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        data = probe(video)
+        assert report["status"] == "PASS"
+        assert report["audio_boundary_status"] == "PASS"
+        assert abs(float(data["format"]["duration"]) - timeline["total_seconds"]) <= 0.15
+        assert all(timeline["checks"].values())
+

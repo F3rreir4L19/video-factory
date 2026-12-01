@@ -3,13 +3,18 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Protocol
 
-from video_factory.models import SceneSpec
+from video_factory.models import P1ASceneSpec, P1BSceneSpec, SceneSpec
+from video_factory.narration import TTSCapabilities
+
+
+AnySceneSpec = SceneSpec | P1ASceneSpec | P1BSceneSpec
 
 
 class TTSProvider(Protocol):
     name: str
+    capabilities: TTSCapabilities
 
-    def synthesize(self, spec: SceneSpec, output: Path) -> dict: ...
+    def synthesize(self, spec: AnySceneSpec, output: Path) -> dict: ...
 
 
 class AlignmentProvider(Protocol):

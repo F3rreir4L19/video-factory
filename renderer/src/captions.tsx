@@ -40,6 +40,7 @@ export const SceneCaption: React.FC<{
     extrapolateRight: 'clamp',
   });
   const sceneWords = (wordTimings ?? []).filter((word) => word.scene_index === sceneIndex);
+  const absoluteSeconds = (sceneStartFrame + frame) / fps;
 
   if (sceneWords.length === 0) {
     return (
@@ -52,7 +53,8 @@ export const SceneCaption: React.FC<{
     );
   }
 
-  const absoluteSeconds = (sceneStartFrame + frame) / fps;
+  const captionVisible = absoluteSeconds >= sceneWords[0].start - 0.05
+    && absoluteSeconds <= sceneWords[sceneWords.length - 1].end + 0.12;
   const activeWord = sceneWords.find(
     (word) => absoluteSeconds >= word.start && absoluteSeconds < word.end,
   );
@@ -62,7 +64,7 @@ export const SceneCaption: React.FC<{
   const visibleWords = sceneWords.filter((word) => word.group_index === visibleGroup);
 
   return (
-    <div style={{...shell, opacity}}>
+    <div style={{...shell, opacity: captionVisible ? opacity : 0}}>
       <div style={{height: 5, width: 82, borderRadius: 5, background: accent, margin: '0 auto 18px'}} />
       <div
         style={{

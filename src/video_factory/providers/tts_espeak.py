@@ -5,12 +5,14 @@ import tempfile
 from pathlib import Path
 
 from video_factory.models import SceneSpec
+from video_factory.narration import ESPEAK_CAPABILITIES
 from video_factory.subprocesses import run_command
 
 
 class EspeakNgTTS:
     name = "espeak-ng"
     version = "1"
+    capabilities = ESPEAK_CAPABILITIES
 
     def __init__(self, ffmpeg: str = "ffmpeg", executable: str = "espeak-ng"):
         self.ffmpeg = ffmpeg

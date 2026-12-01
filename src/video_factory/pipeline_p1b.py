@@ -272,6 +272,13 @@ class P1BPipeline(Pipeline):
                 )
                 for scene in timeline["scenes"]
             ]
+            sample_seconds.extend(
+                scene["end_seconds"]
+                - scene["transition"]["duration_seconds"] / 2
+                for scene in timeline["scenes"][:-1]
+                if scene["transition"]["duration_frames"] > 0
+            )
+            sample_seconds.sort()
             sample_frames = [
                 qa_dir / f"frame-{round(second * 1000):06d}ms.png"
                 for second in sample_seconds

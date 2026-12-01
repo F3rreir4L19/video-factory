@@ -9,6 +9,8 @@ from pydantic import ValidationError
 from video_factory.audio import compose_timeline_audio
 from video_factory.models import P1BSceneSpec
 from video_factory.narration import resolve_kokoro_direction
+from video_factory.providers.tts_espeak import EspeakNgTTS
+from video_factory.providers.tts_kokoro import KokoroOnnxTTS
 from video_factory.timing import resolve_timeline
 
 
@@ -117,6 +119,9 @@ def test_kokoro_applies_only_declared_speed_capability() -> None:
     assert resolved["capabilities"]["emphasis"] is False
     assert "emphasis" in resolved["unsupported"]
     assert "profile" in resolved["unsupported"]
+    assert KokoroOnnxTTS.capabilities.speed is True
+    assert EspeakNgTTS.capabilities.speed is True
+    assert EspeakNgTTS.capabilities.emphasis is False
 
 
 def test_audio_compositor_preserves_impulses_after_configured_margin(

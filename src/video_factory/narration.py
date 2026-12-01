@@ -51,6 +51,15 @@ KOKORO_CAPABILITIES = TTSCapabilities(
     internal_pauses=False,
 )
 
+ESPEAK_CAPABILITIES = TTSCapabilities(
+    speed=True,
+    profile=False,
+    emphasis=False,
+    intensity=False,
+    intent=False,
+    internal_pauses=False,
+)
+
 
 def resolve_kokoro_direction(
     direction: NarrationDirection,
