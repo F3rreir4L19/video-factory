@@ -10,7 +10,8 @@ from dataclasses import asdict
 from pathlib import Path
 
 from video_factory.hashing import sha256_file
-from video_factory.models import P1ASceneSpec
+from video_factory.models import P1ASceneSpec, P1BSceneSpec
+from video_factory.narration import KOKORO_CAPABILITIES, resolve_kokoro_direction
 from video_factory.subprocesses import run_command
 
 
@@ -31,6 +32,8 @@ def _atomic_json(path: Path, value: object) -> None:
 class KokoroOnnxTTS:
     name = "kokoro-onnx"
     version = "0.6.1-provider-v2"
+    p1b_version = "0.6.1-provider-p1b-v1"
+    capabilities = KOKORO_CAPABILITIES
     loudness_filter = "loudnorm=I=-20:LRA=7:TP=-2"
 
     def __init__(self, model: Path, voices: Path, ffmpeg: str = "ffmpeg"):
@@ -206,4 +209,127 @@ class KokoroOnnxTTS:
             "model_sha256": KOKORO_MODEL_SHA256,
             "voices_sha256": KOKORO_VOICES_SHA256,
             "loudness_filter": self.loudness_filter,
+        }
+
+    def synthesize_p1b(
+        self,
+        spec: P1BSceneSpec,
+        scenes_dir: Path,
+        timing_output: Path,
+        direction_output: Path,
+    ) -> dict:
+        try:
+            import numpy as np
+            import soundfile as sf
+            from kokoro_onnx import Kokoro
+        except ImportError as error:
+            raise RuntimeError(
+                "Kokoro dependencies are not installed; run "
+                ".venv/bin/pip install -e '.[p1a]'"
+            ) from error
+
+        started = time.monotonic()
+        load_started = time.monotonic()
+        kokoro = Kokoro(str(self.model), str(self.voices))
+        model_load_seconds = time.monotonic() - load_started
+        if not kokoro.has_timings:
+            raise RuntimeError("The configured Kokoro export has no duration output")
+
+        scenes_dir.mkdir(parents=True, exist_ok=True)
+        timing_scenes: list[dict] = []
+        directions: list[dict] = []
+        for index, scene in enumerate(spec.scenes):
+            direction = scene.narration_direction or spec.video.narration_direction
+            resolved = resolve_kokoro_direction(direction, spec.voice.speed)
+            scene_started = time.monotonic()
+            samples, sample_rate, timings = kokoro.create_timed(
+                scene.narration,
+                voice=spec.voice.preset,
+                speed=resolved["effective_speed"],
+                lang="pt-br",
+            )
+            inference_seconds = time.monotonic() - scene_started
+            if sample_rate <= 0 or len(samples) == 0:
+                raise RuntimeError(f"Kokoro returned empty audio for scene {index + 1}")
+            raw_duration = len(samples) / sample_rate
+            scene_path = scenes_dir / f"scene-{index + 1:02d}-raw.wav"
+            temporary = scene_path.with_name(f".{scene_path.stem}.tmp.wav")
+            sf.write(temporary, samples, sample_rate, subtype="PCM_16")
+            temporary.replace(scene_path)
+
+            peak = float(np.max(np.abs(samples)))
+            threshold = peak * 0.001
+            active = np.flatnonzero(np.abs(samples) >= threshold)
+            first_active = int(active[0]) if len(active) else 0
+            last_active = int(active[-1]) if len(active) else len(samples) - 1
+
+            source_tokens = re.findall(r"\S+", scene.narration)
+            phonemes = kokoro.tokenizer.phonemize(scene.narration, "pt-br")
+            token_group_counts = [
+                len(kokoro.tokenizer.phonemize(token, "pt-br").split())
+                for token in source_tokens
+            ]
+            phoneme_group_count = len(phonemes.split())
+            if sum(token_group_counts) != phoneme_group_count:
+                raise RuntimeError(
+                    f"Scene {index + 1} source-to-phoneme segmentation is not exact: "
+                    f"{sum(token_group_counts)} token groups vs {phoneme_group_count} "
+                    "utterance groups"
+                )
+            timing_scenes.append(
+                {
+                    "scene_index": index,
+                    "text": scene.narration,
+                    "raw_audio": str(scene_path),
+                    "raw_audio_sha256": sha256_file(scene_path),
+                    "raw_duration_seconds": round(raw_duration, 6),
+                    "inference_seconds": round(inference_seconds, 6),
+                    "rtf": round(inference_seconds / raw_duration, 6),
+                    "sample_rate": sample_rate,
+                    "first_active_seconds": round(first_active / sample_rate, 6),
+                    "last_active_seconds": round(last_active / sample_rate, 6),
+                    "phonemes": phonemes,
+                    "phoneme_group_count": phoneme_group_count,
+                    "source_tokens": [
+                        {"text": token, "phoneme_group_count": group_count}
+                        for token, group_count in zip(source_tokens, token_group_counts)
+                    ],
+                    "phoneme_timings": [asdict(timing) for timing in timings],
+                }
+            )
+            directions.append({"scene_index": index, **resolved})
+
+        timing_payload = {
+            "schema_version": "1.1",
+            "provider": self.name,
+            "provider_version": importlib.metadata.version("kokoro-onnx"),
+            "provider_adapter_version": self.p1b_version,
+            "model_sha256": KOKORO_MODEL_SHA256,
+            "voices_sha256": KOKORO_VOICES_SHA256,
+            "voice": spec.voice.preset,
+            "language": "pt-BR",
+            "timing_kind": "model_predicted_phoneme_duration",
+            "independent_forced_alignment": False,
+            "scenes": timing_scenes,
+        }
+        _atomic_json(timing_output, timing_payload)
+        _atomic_json(
+            direction_output,
+            {
+                "schema_version": "1.0",
+                "provider": self.name,
+                "capabilities": self.capabilities.as_dict(),
+                "scenes": directions,
+            },
+        )
+        return {
+            "provider": self.name,
+            "provider_version": importlib.metadata.version("kokoro-onnx"),
+            "provider_adapter_version": self.p1b_version,
+            "generated_locally": True,
+            "scene_count": len(timing_scenes),
+            "model_load_seconds": round(model_load_seconds, 6),
+            "elapsed_seconds_provider": round(time.monotonic() - started, 6),
+            "capabilities": self.capabilities.as_dict(),
+            "no_trimming": True,
         }

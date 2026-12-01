@@ -5,9 +5,10 @@ import json
 import sys
 from pathlib import Path
 
-from .models import P1ASceneSpec, SceneSpec
+from .models import P1ASceneSpec, P1BSceneSpec, SceneSpec
 from .pipeline import STEPS, SimulatedInterruption, read_state, run_mvp1
 from .pipeline_p1a import P1A_STEPS, run_p1a
+from .pipeline_p1b import P1B_STEPS, run_p1b, run_p1b_demos
 from .tts_comparison import generate_tts_comparison
 
 
@@ -32,6 +33,20 @@ def parser() -> argparse.ArgumentParser:
     p1a.add_argument("--fixture", type=Path)
     p1a.add_argument("--fail-after", choices=P1A_STEPS)
 
+    p1b = subcommands.add_parser(
+        "run-p1b",
+        help="Generate a P1-B video with narrative direction and adaptive timing",
+    )
+    p1b.add_argument("--project-root", type=Path, default=default_root())
+    p1b.add_argument("--fixture", type=Path)
+    p1b.add_argument("--fail-after", choices=P1B_STEPS)
+
+    p1b_demos = subcommands.add_parser(
+        "run-p1b-demos",
+        help="Generate the informative and narrated-story P1-B demonstrations",
+    )
+    p1b_demos.add_argument("--project-root", type=Path, default=default_root())
+
     schema = subcommands.add_parser("export-schema", help="Export versioned SceneSpec JSON Schema")
     schema.add_argument("--output", type=Path, default=default_root() / "schemas" / "scene-spec-v1.schema.json")
 
@@ -43,6 +58,16 @@ def parser() -> argparse.ArgumentParser:
         "--output",
         type=Path,
         default=default_root() / "schemas" / "scene-spec-v1.1.schema.json",
+    )
+
+    p1b_schema = subcommands.add_parser(
+        "export-p1b-schema",
+        help="Export the versioned P1-B SceneSpec JSON Schema",
+    )
+    p1b_schema.add_argument(
+        "--output",
+        type=Path,
+        default=default_root() / "schemas" / "scene-spec-v1.2.schema.json",
     )
 
     comparison = subcommands.add_parser(
@@ -64,6 +89,10 @@ def main(argv: list[str] | None = None) -> int:
             result = run_mvp1(args.project_root, args.fixture, args.fail_after)
         elif args.command == "run-p1a":
             result = run_p1a(args.project_root, args.fixture, args.fail_after)
+        elif args.command == "run-p1b":
+            result = run_p1b(args.project_root, args.fixture, args.fail_after)
+        elif args.command == "run-p1b-demos":
+            result = run_p1b_demos(args.project_root)
         elif args.command == "export-schema":
             args.output.parent.mkdir(parents=True, exist_ok=True)
             temporary = args.output.with_suffix(args.output.suffix + ".tmp")
@@ -79,6 +108,21 @@ def main(argv: list[str] | None = None) -> int:
             temporary.write_text(
                 json.dumps(
                     P1ASceneSpec.model_json_schema(),
+                    ensure_ascii=False,
+                    indent=2,
+                    sort_keys=True,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            temporary.replace(args.output)
+            result = {"status": "PASS", "schema": str(args.output)}
+        elif args.command == "export-p1b-schema":
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            temporary = args.output.with_suffix(args.output.suffix + ".tmp")
+            temporary.write_text(
+                json.dumps(
+                    P1BSceneSpec.model_json_schema(),
                     ensure_ascii=False,
                     indent=2,
                     sort_keys=True,

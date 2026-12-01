@@ -5,7 +5,7 @@ import math
 import unicodedata
 from pathlib import Path
 
-from video_factory.models import P1ASceneSpec
+from video_factory.models import P1ASceneSpec, P1BSceneSpec
 
 
 def _atomic_text(path: Path, value: str) -> None:
@@ -298,6 +298,120 @@ class KokoroDurationAlignment:
             "word_count": len(grouped_words),
             "lexical_coverage": 1.0,
             "monotonic": True,
+            "independent_forced_alignment": False,
+            "quality_status": "NOT_DONE",
+        }
+
+
+class P1BKokoroDurationAlignment:
+    name = "kokoro-duration-projection"
+    version = "p1b-1"
+
+    def align(
+        self,
+        spec: P1BSceneSpec,
+        timing_input: Path,
+        timeline_input: Path,
+        words_output: Path,
+        srt_output: Path,
+        ass_output: Path,
+    ) -> dict:
+        timing_payload = json.loads(timing_input.read_text(encoding="utf-8"))
+        timeline = json.loads(timeline_input.read_text(encoding="utf-8"))
+        if timing_payload.get("timing_kind") != "model_predicted_phoneme_duration":
+            raise RuntimeError("Unexpected Kokoro timing artifact")
+
+        words: list[dict] = []
+        expected_tokens = 0
+        for scene, source, scheduled in zip(
+            spec.scenes,
+            timing_payload["scenes"],
+            timeline["scenes"],
+            strict=True,
+        ):
+            phoneme_groups = _group_phoneme_timings(source["phoneme_timings"])
+            if len(phoneme_groups) != source["phoneme_group_count"]:
+                raise RuntimeError(
+                    f"Scene {source['scene_index'] + 1} timing groups do not match "
+                    "the phonemized utterance"
+                )
+            cursor = 0
+            for source_index, token in enumerate(source["source_tokens"]):
+                count = token["phoneme_group_count"]
+                if count <= 0:
+                    raise RuntimeError(
+                        f"Unmatched token in scene {source['scene_index'] + 1}: {token['text']!r}"
+                    )
+                selected = phoneme_groups[cursor : cursor + count]
+                if len(selected) != count:
+                    raise RuntimeError("Phoneme timing coverage ended before source tokens")
+                start = scheduled["speech_start_seconds"] + selected[0]["start"]
+                end = scheduled["speech_start_seconds"] + selected[-1]["end"]
+                words.append(
+                    {
+                        "text": token["text"],
+                        "normalized": _normalized_token(token["text"]),
+                        "source_index": source_index,
+                        "scene_index": source["scene_index"],
+                        "start": round(start, 6),
+                        "end": round(end, 6),
+                        "confidence": None,
+                    }
+                )
+                cursor += count
+                expected_tokens += 1
+            if cursor != len(phoneme_groups):
+                raise RuntimeError(
+                    f"Scene {source['scene_index'] + 1} left {len(phoneme_groups) - cursor} "
+                    "phoneme groups unmatched"
+                )
+
+        checks = validate_word_timings(words, timeline["total_seconds"])
+        grouped_words = assign_caption_groups(
+            words,
+            spec.captions.max_words_per_group,
+            spec.captions.max_characters_per_group,
+        )
+        if len(grouped_words) != expected_tokens:
+            raise RuntimeError("Caption grouping changed word coverage")
+        group_sizes = {
+            group_id: [word for word in grouped_words if word["group_index"] == group_id]
+            for group_id in {word["group_index"] for word in grouped_words}
+        }
+        payload = {
+            "schema_version": "1.1",
+            "provider": self.name,
+            "provider_version": self.version,
+            "language": "pt-BR",
+            "granularity": "word",
+            "timing_source": "model-predicted phoneme durations projected onto resolved timeline",
+            "independent_forced_alignment": False,
+            "quality_status": "NOT_DONE",
+            "quality_reason": (
+                "No human pt-BR gold boundaries were available; monotonicity and lexical "
+                "coverage do not prove temporal precision."
+            ),
+            "checks": {
+                **checks,
+                "lexical_coverage": 1.0,
+                "unmatched_tokens": [],
+                "word_count": len(grouped_words),
+                "caption_group_count": len(group_sizes),
+                "timeline_offsets_applied": True,
+            },
+            "words": grouped_words,
+        }
+        _atomic_json(words_output, payload)
+        _atomic_text(srt_output, _srt(grouped_words, timeline["total_seconds"]))
+        _atomic_text(ass_output, _ass(grouped_words, timeline["total_seconds"]))
+        return {
+            "provider": self.name,
+            "language": "pt-BR",
+            "granularity": "word",
+            "word_count": len(grouped_words),
+            "lexical_coverage": 1.0,
+            "monotonic": True,
+            "timeline_offsets_applied": True,
             "independent_forced_alignment": False,
             "quality_status": "NOT_DONE",
         }

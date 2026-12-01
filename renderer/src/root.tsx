@@ -23,6 +23,9 @@ export const VideoFactoryRoot: React.FC = () => (
     width={1080}
     height={1920}
     defaultProps={defaultProps}
+    calculateMetadata={({props}) => ({
+      durationInFrames: props.timeline?.total_frames ?? props.video.duration_frames ?? Math.round((props.video.duration_seconds ?? 24) * props.video.fps),
+    })}
   />
 );
 

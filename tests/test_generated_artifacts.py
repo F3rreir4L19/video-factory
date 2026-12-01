@@ -47,3 +47,14 @@ def test_p1a_versioned_schema_is_committed() -> None:
     assert schema["title"] == "P1ASceneSpec"
     assert schema["additionalProperties"] is False
 
+
+def test_p1b_versioned_schema_is_committed_and_current() -> None:
+    from video_factory.models import P1BSceneSpec
+
+    schema = json.loads(
+        (ROOT / "schemas" / "scene-spec-v1.2.schema.json").read_text(encoding="utf-8")
+    )
+    assert schema == P1BSceneSpec.model_json_schema()
+    assert schema["title"] == "P1BSceneSpec"
+    assert schema["additionalProperties"] is False
+

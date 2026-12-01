@@ -24,7 +24,13 @@ def probe(path: Path) -> dict:
     return json.loads(result.stdout)
 
 
-def validate_media(path: Path, qa_dir: Path) -> tuple[dict, list[Path]]:
+def validate_media(
+    path: Path,
+    qa_dir: Path,
+    *,
+    expected_duration: float | None = None,
+    sample_seconds: list[float] | None = None,
+) -> tuple[dict, list[Path]]:
     data = probe(path)
     streams = data.get("streams", [])
     video = [stream for stream in streams if stream.get("codec_type") == "video"]
@@ -39,12 +45,15 @@ def validate_media(path: Path, qa_dir: Path) -> tuple[dict, list[Path]]:
         "fps_30": bool(video)
         and Fraction(video[0].get("r_frame_rate", "0/1")) == 30
         and Fraction(video[0].get("avg_frame_rate", "0/1")) == 30,
-        "duration_20_to_40": 20 <= duration <= 40,
         "video_h264": bool(video) and video[0].get("codec_name") == "h264",
         "pixel_format_yuv420p": bool(video) and video[0].get("pix_fmt") == "yuv420p",
         "audio_aac": bool(audio) and audio[0].get("codec_name") == "aac",
         "subtitle_mov_text": bool(subtitles) and subtitles[0].get("codec_name") == "mov_text",
     }
+    if expected_duration is None:
+        checks["duration_20_to_40"] = 20 <= duration <= 40
+    else:
+        checks["duration_matches_timeline"] = abs(duration - expected_duration) <= 0.15
     run_command(
         [
             "ffmpeg",
@@ -65,9 +74,14 @@ def validate_media(path: Path, qa_dir: Path) -> tuple[dict, list[Path]]:
     checks["full_decode"] = True
     qa_dir.mkdir(parents=True, exist_ok=True)
     frames: list[Path] = []
-    for second in (4, 12, 20):
-        frame = qa_dir / f"frame-{second:02d}.png"
-        temporary = qa_dir / f".frame-{second:02d}.tmp.png"
+    selected_seconds = sample_seconds or [4.0, 12.0, 20.0]
+    for second in selected_seconds:
+        if sample_seconds is None:
+            label = f"{round(second):02d}"
+        else:
+            label = f"{round(second * 1000):06d}ms"
+        frame = qa_dir / f"frame-{label}.png"
+        temporary = qa_dir / f".frame-{label}.tmp.png"
         run_command(
             [
                 "ffmpeg",

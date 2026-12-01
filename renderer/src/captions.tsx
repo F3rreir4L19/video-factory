@@ -27,11 +27,15 @@ export const SceneCaption: React.FC<{
   text: string;
   accent: string;
   sceneIndex: number;
+  sceneStartFrame: number;
+  sceneDurationFrames: number;
   wordTimings?: WordTiming[];
-}> = ({text, accent, sceneIndex, wordTimings}) => {
+}> = ({text, accent, sceneIndex, sceneStartFrame, sceneDurationFrames, wordTimings}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const opacity = interpolate(frame, [5, 18, 220, 238], [0, 1, 1, 0], {
+  const fadeInEnd = Math.min(18, Math.floor(sceneDurationFrames / 4));
+  const fadeOutStart = Math.max(fadeInEnd + 1, sceneDurationFrames - 20);
+  const opacity = interpolate(frame, [5, fadeInEnd, fadeOutStart, sceneDurationFrames - 2], [0, 1, 1, 0], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
@@ -48,7 +52,7 @@ export const SceneCaption: React.FC<{
     );
   }
 
-  const absoluteSeconds = sceneIndex * 8 + frame / fps;
+  const absoluteSeconds = (sceneStartFrame + frame) / fps;
   const activeWord = sceneWords.find(
     (word) => absoluteSeconds >= word.start && absoluteSeconds < word.end,
   );
