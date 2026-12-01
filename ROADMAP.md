@@ -24,6 +24,18 @@
 - [ ] gold set humano pt-BR para aprovar precisão de limites temporais
 - [ ] aceite visual humano do vídeo P1-A
 
+## P1-B — direção narrativa, timing e transições
+
+- [x] diagnóstico do início das frases sem evidência de trim/offset no pipeline antigo
+- [x] `NarrationDirection` e capacidades explícitas, com cinco presets iniciais
+- [x] modos `automatic`, `manual` e `narrative`, com margens e recusa de truncamento
+- [x] transições allowlisted `cut`, `fade`, `slide`, `zoom` e `crossfade`
+- [x] schema 1.2 aditivo e dois fixtures demonstrativos
+- [x] dois vídeos, QA técnico, decode integral, cache/no-op, regeneração seletiva e retomada
+- [x] cinco amostras de perfil e manifesto de controles aplicados/não suportados
+- [ ] escuta humana cega dos perfis e ataques de frase
+- [ ] aceite visual humano das transições e do ritmo dos dois demos
+
 ## Antes de qualquer MVP2
 
 Requer aceite explícito do proprietário. Itens candidatos, não autorizados nesta fase:

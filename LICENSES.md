@@ -1,6 +1,6 @@
 # Licenças e origem
 
-Verificação em 2026-11-30. Este arquivo é informativo, não aconselhamento jurídico.
+Verificação em 2026-12-01. Este arquivo é informativo, não aconselhamento jurídico.
 
 | Componente | Versão usada | Licença/origem | Observação |
 |---|---:|---|---|
@@ -39,6 +39,8 @@ Fontes oficiais:
 - phonemizer: https://github.com/bootphon/phonemizer/blob/master/LICENSE
 
 Não foram usados foto, vídeo, música ou voz remota. Os visuais são CSS/SVG próprios; o roteiro neutro está versionado no fixture. Pesos e embeddings de voz locais são ativos de terceiros sob a licença declarada. Redistribuir um aplicativo/container fechado contendo `phonemizer`/eSpeak exige revisão de conformidade GPL e de eventuais direitos de personalidade da voz.
+
+P1-B não adiciona dependência. As transições usam `Sequence`, `interpolate`, `Easing` e `calculateMetadata` do pacote core Remotion 4.0.548 já registrado; `@remotion/transitions` não foi instalado porque não estava no lockfile offline. A decisão está em `docs/adr/ADR-0003.md`.
 
 Auditoria final do runtime vencedor: `npm audit --omit=dev` reportou 0 vulnerabilidades e `pip check` reportou dependências consistentes. O experimento Motion Canvas reportou 4 vulnerabilidades (1 high, 3 moderate) na árvore Vite 5 exigida pelo peer de 3.17.2, sem correção automática compatível; ele não integra o runtime escolhido.
 

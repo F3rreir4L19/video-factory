@@ -128,8 +128,8 @@ Data: 2026-11-30. Esta seção é aditiva; MVP2 não foi iniciado.
 
 ```text
 /home/levi/video-factory/build/video/video-factory-p1a.mp4
-SHA-256 bca07b5c5a72b07c61c4fc7b932e88bcf3d3fb334b253975fdffdc52f08767e8
-tamanho 4.404.634 bytes
+SHA-256 d0bc3b1108e8779a54a5fe50b7ccd5ac3c0e98c1a2d6d87b1314d906cc03b555
+tamanho 4.347.757 bytes
 duração 24,000 s
 ```
 
@@ -140,9 +140,8 @@ Captions visíveis são queimadas pelo Remotion e independem do stream do player
 | amostra visual | SHA-256 |
 |---|---|
 | frame 4 s | `9216ca50e20851479360c9bcd41fc61d1f4f1bc691d3a161caa4f215ef30cc74` |
-| frame 12 s | `d60d897204ae6734e75f2c587cb5bdefed366b41519f8aebcd0933a4f53628a1` |
-| frame 20 s | `274b9503f27c16be204f893fa02cd423b99764236d4130ee35969bd81f1ef731` |
-| contact sheet | `69cbcb841cd57929ddfc94d47dde840d25938460b7f2b9e90829ae0b120fb1f8` |
+| frame 12 s | `324d7ffb18f9746c6e19846de557659c9742159822212c6027795cec5f62c8d3` |
+| frame 20 s | `9c48ccabc1355accd2cdd14671151c7fbb57aca25dd3581e3c16ad968ced32ed` |
 
 ## TTS
 
@@ -208,4 +207,81 @@ npm audit --omit=dev: 0 vulnerabilities
 | cache/no-op/seletiva/retomada | PASS | invocações acima |
 | zero custo incremental/API paga | PASS | runtimes/modelos locais |
 | MVP2 não iniciado | PASS | sem serviços/publicação/dashboard |
+
+---
+
+# Evidência P1-B — direção narrativa, timing e transições
+
+Data: 2026-12-01. Escopo aditivo; MVP2 não iniciado.
+
+## Artefatos demonstrativos
+
+| vídeo | modo | duração planejada / real | SHA-256 | QA técnico |
+|---|---|---:|---|---|
+| informativo | `automatic` | 23,000000 / 23,019 s | `632ac951a5c9ade74ee5e6371965b850f1c8c81fc2c73b1429ec32428c23211a` | PASS |
+| história | `narrative` | 22,966667 / 22,976 s | `c0159e288f31eedae91935fc5b3ffb9034019d9cc64a9a9c3a7783e98cf696fa` | PASS |
+
+Ambos têm 1080×1920, 30 FPS, H.264 `yuv420p`, AAC, `mov_text por`, duração compatível com a timeline e decodificação integral. Os relatórios estão em `build/p1b/p1b-informative/qa/` e `build/p1b/p1b-story/qa/`.
+
+O informativo resolveu 690 frames, com fade 0,5 s, slide 0,6 s e cut final. A história resolveu 689 frames, com crossfade 0,8 s, zoom 0,7 s e cut final. Os overlaps fecham exatamente nos `start_frame`; fala e captions permanecem na timeline global sem overlap de áudio.
+
+Frames centrais e no meio de cada overlap foram inspecionados. A primeira versão mantinha duas captions durante a transição; o defeito foi corrigido para exibir texto temporizado somente entre a primeira e a última palavra da cena. Essa inspeção do agente não substitui aceite visual humano, que continua **NOT_DONE**.
+
+## Integridade de áudio e captions
+
+O diagnóstico completo está em `docs/p1b/AUDIO-DIAGNOSTIC.md`. No P1-A, WAV bruto/processado e MP4 mantiveram onset aproximado de 37 ms sem lag observável. P1-B adiciona margens explícitas e preserva bruto por cena.
+
+Nos seis segmentos P1-B:
+
+- `all_scene_boundaries_preserved=true`;
+- onset composto corresponde ao bruto + margem em até 80 ms;
+- onset do MP4 corresponde ao WAV composto;
+- final da fala permanece em ambos;
+- guard inicial existe e a fala termina dentro do span;
+- captions ficam dentro da fala da própria cena e da timeline.
+
+Isso é **PASS de integridade temporal**. Naturalidade/articulação do primeiro fonema é **NOT_DONE**.
+
+## Direção e amostras
+
+Cinco WAVs comparáveis foram gerados em `build/p1b/narration-samples/`: `conversational` 1,00×, `documentary` 0,94×, `educational` 0,92×, `suspense` 0,88× e `energetic` 1,08×. O manifesto registra hashes, durações, capabilities e controles não suportados.
+
+Kokoro aplica somente velocidade. Perfil semântico, intenção, intensidade e ênfase são representáveis, mas declarados não suportados; pausas antes/depois são estruturais. Preferência/naturalidade dos presets: **NOT_DONE** até escuta cega.
+
+## Cache, seletiva e recuperação
+
+- no-op final dos dois demos (`c40477759e43`, `75cadb5e4034`): nove cache hits por vídeo, zero etapas executadas, mesmos hashes;
+- corrupção física de `frame-004167ms.png` para 17 bytes (`fe01151e709d`): oito cache hits e somente `qa` executado; o frame foi restaurado e o MP4 manteve SHA;
+- interrupção deliberada depois de `timing`: exit 75 e status `INTERRUPTED`;
+- retomada `c3008e49983b`: cache hits `validate`/`tts`/`timing`, execução de `audio` a `qa`, QA PASS.
+
+O teste de corrupção comprova que SQLite `DONE` não basta: tamanho/SHA físicos participam do hit.
+
+## Testes e segurança
+
+```text
+pytest: 30 passed
+TypeScript: npm run typecheck PASS
+git diff --check: PASS
+```
+
+Há testes para schemas legados, schema 1.2, campos extras/código/URL/provider remoto, enums desconhecidos, ranges de ênfase, capabilities, três modos temporais, overlaps, recusa de truncamento, compositor com impulsos no começo/fim e proibição de `silenceremove`/`acrossfade`.
+
+## Matriz P1-B
+
+| requisito | resultado | evidência |
+|---|---|---|
+| diagnosticar corte inicial | PASS técnico | comparação por estágio; sem perda/offset encontrado |
+| naturalidade do primeiro fonema | NOT_DONE | exige escuta humana |
+| `NarrationDirection` independente | PASS | schema 1.2 + `narration.py` |
+| capabilities reais por provider | PASS | direction report; só velocidade aplicada |
+| cinco presets e amostras | PASS técnico | 5 WAVs + manifesto; preferência NOT_DONE |
+| timing automatic/manual/narrative | PASS | resolver + testes + dois demos |
+| sem freeze/corte/desync | PASS técnico | timeline, limites, captions e decode |
+| cut/fade/slide/zoom/crossfade | PASS técnico | renderer allowlisted + fixtures + timeline |
+| personalização vídeo/cena | PASS | defaults e overrides nos dois fixtures |
+| dois vídeos demonstrativos | PASS técnico | MP4s e QA acima |
+| idempotência/seletiva/recuperação | PASS | logs e invocações acima |
+| aprovação vocal/visual humana | NOT_DONE | `docs/qa/P1B-REVIEW.md` |
+| zero custo/API paga/MVP2 | PASS | apenas toolchain local existente |
 

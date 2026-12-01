@@ -1,10 +1,13 @@
-# Video Factory — MVP1 + P1-A local
+# Video Factory — MVP1 + P1-A + P1-B local
 
-Status verificado em 2026-11-30: **PASS técnico** para MVP1 e P1-A. Qualidade vocal, revisão visual humana e precisão temporal humana do P1-A continuam **NOT_DONE**. A extensão é local, não inicia MVP2 e não adiciona dashboard, VPS, n8n, agendador, publicação ou API paga.
+Status verificado em 2026-12-01: **PASS técnico** para MVP1, P1-A e P1-B. Naturalidade vocal, revisão visual humana e precisão temporal humana continuam **NOT_DONE**. A extensão é local, não inicia MVP2 e não adiciona dashboard, VPS, n8n, agendador, publicação ou API paga.
 
 ## Resultados atuais
 
-- P1-A: `build/video/video-factory-p1a.mp4`, SHA-256 `bca07b5c5a72b07c61c4fc7b932e88bcf3d3fb334b253975fdffdc52f08767e8`
+- P1-B informativo: `build/video/video-factory-p1b-p1b-informative.mp4`
+- P1-B história: `build/video/video-factory-p1b-p1b-story.mp4`
+- P1-B: direção narrativa tipada, timing `automatic`/`manual`/`narrative`, margens de áudio e transições `cut`/`fade`/`slide`/`zoom`/`crossfade`
+- P1-A: `build/video/video-factory-p1a.mp4`, SHA-256 `d0bc3b1108e8779a54a5fe50b7ccd5ac3c0e98c1a2d6d87b1314d906cc03b555`
 - MVP1/eSpeak preservado: `build/video/video-factory-mvp1.mp4`
 - ambos: 1080×1920, 30 FPS, 24,000 s, H.264 `yuv420p`, AAC 48 kHz e `mov_text` `por`
 - P1-A: Kokoro ONNX local, 42 palavras, 100% de cobertura lexical estrutural e captions queimadas com destaque por palavra
@@ -13,6 +16,8 @@ Status verificado em 2026-11-30: **PASS técnico** para MVP1 e P1-A. Qualidade v
 Reproduzir:
 
 ```bash
+ffplay -autoexit build/video/video-factory-p1b-p1b-informative.mp4
+ffplay -autoexit build/video/video-factory-p1b-p1b-story.mp4
 ffplay -autoexit build/video/video-factory-p1a.mp4
 # ou
 mpv build/video/video-factory-mvp1.mp4
@@ -41,6 +46,19 @@ Depois do bootstrap do MVP1, instale o extra local e baixe os dois artefatos ofi
 
 As amostras equivalentes ficam em `build/p1a/audio-comparison/`. Escute as quatro antes de aprovar uma voz; `pf_dora` no vídeo é uma candidata de referência, não uma seleção qualitativa aprovada.
 
+## Executar o P1-B
+
+O P1-B reutiliza o Kokoro local do P1-A e adiciona somente contratos e processamento local:
+
+```bash
+.venv/bin/video-factory run-p1b-demos
+.venv/bin/video-factory generate-p1b-narration-samples
+```
+
+Os dois fixtures são `fixtures/p1b-informative.json` e `fixtures/p1b-story.json`. O schema 1.2 permanece estrito: direção, timing, easing e transições são enums/presets allowlisted. Perfil, intenção, intensidade e ênfase podem ser representados, mas o relatório de capacidades registra que o Kokoro atual aplica somente velocidade; pausas antes/depois são aplicadas pelo compositor temporal. Nada é convertido em SSML, código ou parâmetro não suportado.
+
+Cada execução persiste `timeline-plan.json`, áudio bruto por cena, relatório de direção, timestamps, QA de mídia e comparação de limites do áudio bruto → WAV composto → MP4. Os perfis comparáveis ficam em `build/p1b/narration-samples/`; preferência de voz/perfil continua `NOT_DONE` até escuta humana.
+
 ## Executar o MVP1 preservado
 
 ```bash
@@ -55,6 +73,7 @@ Comandos úteis:
 .venv/bin/video-factory show-state
 .venv/bin/video-factory export-schema
 .venv/bin/video-factory export-p1a-schema
+.venv/bin/video-factory export-p1b-schema
 .venv/bin/pytest
 npm run typecheck
 ```
@@ -68,13 +87,15 @@ Simular interrupção recuperável:
 
 ## Segurança do SceneSpec
 
-`SceneSpec` é dado estrito, nunca código. Só aceita os templates `title_card`, `pan_zoom` e `callout`, na ordem do MVP, e os presets conhecidos definidos em `src/video_factory/models.py`. Campos extras, templates/presets desconhecidos e payloads de código são rejeitados pelo Pydantic v2 antes do renderer. O subprocesso recebe listas de argumentos; não há `eval`, shell gerado por LLM, URL remota ou asset externo.
+`SceneSpec` é dado estrito, nunca código. Só aceita templates, perfis, transições, easing e presets conhecidos definidos em `src/video_factory/models.py`. Campos extras, URLs/assets, providers remotos e payloads de código são rejeitados pelo Pydantic v2 antes do renderer. O subprocesso recebe listas de argumentos; não há `eval`, shell gerado por LLM, URL remota ou asset externo.
 
 ## Limitações explícitas
 
 O P1-A projeta as durações de fonemas previstas pelo próprio Kokoro nos tokens do roteiro. Isso produz timestamps por palavra úteis e estruturalmente verificados, mas não é alinhamento forçado independente. Sem limites humanos de referência pt-BR, precisão temporal é **NOT_DONE**, não PASS. MFA é o candidato principal para validação futura; WhisperX ficou como comparador pesado. O MVP1 continua usando alinhamento por cena.
 
 A interface desta execução não forneceu escuta humana independente. Naturalidade, pronúncia de números/siglas/nomes, adequação da voz e aceitação visual permanecem **NOT_DONE** até revisão dos artefatos em `docs/qa/P1A-REVIEW.md`.
+
+O diagnóstico P1-B não encontrou perda temporal introduzida por Kokoro→FFmpeg→Remotion→mux: os onsets do P1-A permaneceram no mesmo ponto e os relatórios P1-B confirmam os primeiros/últimos samples ativos em todas as etapas. Isso não prova que o ataque sintetizado soe natural; a percepção de fonema fraco permanece **NOT_DONE** e deve ser avaliada com `docs/qa/P1B-REVIEW.md`.
 
 Não avançar para MVP2 sem aceite do proprietário.
 

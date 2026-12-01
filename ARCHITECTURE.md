@@ -33,16 +33,35 @@ fixture v1.1 ── validação estrita
                                          video-factory-p1a.mp4
 ```
 
+P1-B adiciona um plano temporal canônico antes de renderizar:
+
+```text
+fixture v1.2 ── validação estrita + capabilities
+      ├─ Kokoro por cena, sem trim ── raw WAV + timings + direction report
+      ├─ resolver timing ── timeline-plan.json (frames, fala, pausas, overlaps)
+      ├─ compositor ── lead/pause + áudio + tail, sem crossfade de fala
+      ├─ alinhamento deslocado pelo plano ── words.json + SRT + ASS
+      └─ Remotion dinâmico ── cut/fade/slide/zoom/crossfade ── base MP4
+                                                              │
+                                       mux + QA de limites─────┘
+                                                              ▼
+                                      dois vídeos demonstrativos P1-B
+```
+
 ## Componentes
 
-- `models.py`: contratos `SceneSpec` v1.0 e `P1ASceneSpec` v1.1 estritos e fechados. A camada de dados não aceita código.
+- `models.py`: contratos v1.0, v1.1 e `P1BSceneSpec` v1.2 estritos e fechados. A camada de dados não aceita código.
 - `providers/`: mantém `EspeakNgTTS`/`SceneAlignment` e adiciona `KokoroOnnxTTS`/`KokoroDurationAlignment`; o renderer continua `RemotionRenderer`.
 - `pipeline.py`: orquestra seis passos (`validate`, `tts`, `align`, `render`, `mux`, `qa`) com outputs atômicos, fingerprints e failpoint explícito.
 - `pipeline_p1a.py`: sete passos, adicionando `props` depois do alinhamento para incorporar os timestamps sem sobrepor outputs de outra etapa.
+- `pipeline_p1b.py`: nove passos; separa TTS bruto, resolução temporal e composição de áudio para que duração e transições compartilhem a mesma timeline.
+- `narration.py`: presets e declaração explícita das capacidades reais do Kokoro. Controles não suportados são relatados, não simulados.
+- `timing.py`: quantização determinística em frames, recusa de truncamento e geometria de overlap.
 - `state.py`: SQLite com estado mínimo de `run`, `step` e `artifact`. Um cache hit exige status `DONE`, cache key igual, arquivo existente, tamanho e SHA-256 iguais.
-- `renderer/`: composição Remotion determinística com apenas três templates conhecidos.
+- `renderer/`: composição Remotion determinística com três templates conhecidos, duração por `calculateMetadata` e transições allowlisted feitas com `Sequence`, `interpolate` e `Easing` oficiais do core.
 - `renderer/src/captions.tsx`: template reutilizável `karaoke-card-v1`, grupos de até 5 palavras/34 caracteres no fixture, margem lateral de 70 px e inferior de 104 px. Sem `wordTimings`, preserva a caption estática do MVP1.
-- `qa.py`: contrato de mídia via ffprobe, decodificação completa com `-xerror` e amostras PNG em resolução integral.
+- `qa.py`: contrato de mídia via ffprobe, duração contra timeline, decodificação completa com `-xerror` e amostras PNG em resolução integral.
+- `audio_diagnostics.py`: compara limites ativos do WAV bruto, WAV composto e áudio decodificado do MP4; prova integridade temporal, não naturalidade perceptual.
 
 ## Idempotência e recuperação
 
