@@ -1,0 +1,98 @@
+{
+  "schema_version": "1.2",
+  "video": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "background": "#07111F",
+    "timing": {
+      "mode": "narrative",
+      "leading_safety_seconds": 0.22,
+      "trailing_safety_seconds": 0.4,
+      "min_scene_duration_seconds": 4.0,
+      "max_scene_duration_seconds": 16.0
+    },
+    "narration_direction": {
+      "profile": "suspense",
+      "desired_speed": null,
+      "pause_before_seconds": 0.1,
+      "pause_after_seconds": 0.35,
+      "emphases": [],
+      "intensity": 0.7,
+      "intent": "tense"
+    },
+    "default_transition": {
+      "type": "crossfade",
+      "duration_seconds": 0.8,
+      "easing": "ease_in_out"
+    }
+  },
+  "voice": {
+    "provider": "kokoro-onnx",
+    "language": "pt-BR",
+    "preset": "pf_dora",
+    "speed": 1.0
+  },
+  "captions": {
+    "preset": "karaoke-card-v1",
+    "max_words_per_group": 4,
+    "max_characters_per_group": 32
+  },
+  "scenes": [
+    {
+      "template": "title_card",
+      "visual_preset": "midnight_cyan",
+      "duration_seconds": null,
+      "title": "A luz depois da curva",
+      "subtitle": "Uma história curta com pausas deliberadas e ritmo dramático.",
+      "narration": "O caminho parecia vazio, mas uma luz distante surgiu exatamente depois da última curva.",
+      "accent": "#35D4FF",
+      "narration_direction": null,
+      "transition": null
+    },
+    {
+      "template": "pan_zoom",
+      "visual_preset": "paper_map",
+      "duration_seconds": null,
+      "title": "Um sinal no escuro",
+      "subtitle": "O silêncio permanece apenas quando faz parte da narrativa.",
+      "narration": "Vento leve movia as folhas, e cada passo aproximava aquela pequena chama no horizonte.",
+      "accent": "#FFCA5C",
+      "narration_direction": {
+        "profile": "suspense",
+        "desired_speed": 0.9,
+        "pause_before_seconds": 0.25,
+        "pause_after_seconds": 0.55,
+        "emphases": [
+          {"start_word_index": 8, "end_word_index": 10, "level": "strong"}
+        ],
+        "intensity": 0.8,
+        "intent": "tense"
+      },
+      "transition": {
+        "type": "zoom",
+        "duration_seconds": 0.7,
+        "easing": "ease_in"
+      }
+    },
+    {
+      "template": "callout",
+      "visual_preset": "signal_violet",
+      "duration_seconds": null,
+      "title": "A porta estava aberta",
+      "subtitle": "O desfecho chega com espaço para a última palavra respirar.",
+      "narration": "Já perto da casa, ela entendeu que a luz não avisava perigo; mostrava que alguém ainda esperava.",
+      "accent": "#B89CFF",
+      "narration_direction": {
+        "profile": "conversational",
+        "desired_speed": 0.96,
+        "pause_before_seconds": 0.15,
+        "pause_after_seconds": 0.6,
+        "emphases": [],
+        "intensity": 0.45,
+        "intent": "warm"
+      },
+      "transition": null
+    }
+  ]
+}

@@ -1,0 +1,461 @@
+{
+  "$defs": {
+    "CaptionSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "max_characters_per_group": {
+          "maximum": 42,
+          "minimum": 20,
+          "title": "Max Characters Per Group",
+          "type": "integer"
+        },
+        "max_words_per_group": {
+          "maximum": 6,
+          "minimum": 2,
+          "title": "Max Words Per Group",
+          "type": "integer"
+        },
+        "preset": {
+          "const": "karaoke-card-v1",
+          "title": "Preset",
+          "type": "string"
+        }
+      },
+      "required": [
+        "preset",
+        "max_words_per_group",
+        "max_characters_per_group"
+      ],
+      "title": "CaptionSettings",
+      "type": "object"
+    },
+    "EasingPreset": {
+      "enum": [
+        "linear",
+        "ease_in",
+        "ease_out",
+        "ease_in_out"
+      ],
+      "title": "EasingPreset",
+      "type": "string"
+    },
+    "EmphasisLevel": {
+      "enum": [
+        "mild",
+        "strong"
+      ],
+      "title": "EmphasisLevel",
+      "type": "string"
+    },
+    "EmphasisSpan": {
+      "additionalProperties": false,
+      "properties": {
+        "end_word_index": {
+          "minimum": 0,
+          "title": "End Word Index",
+          "type": "integer"
+        },
+        "level": {
+          "$ref": "#/$defs/EmphasisLevel"
+        },
+        "start_word_index": {
+          "minimum": 0,
+          "title": "Start Word Index",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start_word_index",
+        "end_word_index",
+        "level"
+      ],
+      "title": "EmphasisSpan",
+      "type": "object"
+    },
+    "KokoroVoiceSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "language": {
+          "const": "pt-BR",
+          "title": "Language",
+          "type": "string"
+        },
+        "preset": {
+          "enum": [
+            "pf_dora",
+            "pm_alex",
+            "pm_santa"
+          ],
+          "title": "Preset",
+          "type": "string"
+        },
+        "provider": {
+          "const": "kokoro-onnx",
+          "title": "Provider",
+          "type": "string"
+        },
+        "speed": {
+          "maximum": 2.0,
+          "minimum": 0.5,
+          "title": "Speed",
+          "type": "number"
+        }
+      },
+      "required": [
+        "provider",
+        "language",
+        "preset",
+        "speed"
+      ],
+      "title": "KokoroVoiceSettings",
+      "type": "object"
+    },
+    "NarrationDirection": {
+      "additionalProperties": false,
+      "properties": {
+        "desired_speed": {
+          "anyOf": [
+            {
+              "maximum": 2.0,
+              "minimum": 0.5,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Desired Speed"
+        },
+        "emphases": {
+          "items": {
+            "$ref": "#/$defs/EmphasisSpan"
+          },
+          "maxItems": 8,
+          "title": "Emphases",
+          "type": "array"
+        },
+        "intensity": {
+          "default": 0.5,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Intensity",
+          "type": "number"
+        },
+        "intent": {
+          "$ref": "#/$defs/NarrativeIntent",
+          "default": "neutral"
+        },
+        "pause_after_seconds": {
+          "default": 0.0,
+          "maximum": 5.0,
+          "minimum": 0.0,
+          "title": "Pause After Seconds",
+          "type": "number"
+        },
+        "pause_before_seconds": {
+          "default": 0.0,
+          "maximum": 3.0,
+          "minimum": 0.0,
+          "title": "Pause Before Seconds",
+          "type": "number"
+        },
+        "profile": {
+          "$ref": "#/$defs/NarrationProfile"
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "title": "NarrationDirection",
+      "type": "object"
+    },
+    "NarrationProfile": {
+      "enum": [
+        "conversational",
+        "documentary",
+        "educational",
+        "suspense",
+        "energetic"
+      ],
+      "title": "NarrationProfile",
+      "type": "string"
+    },
+    "NarrativeIntent": {
+      "enum": [
+        "neutral",
+        "warm",
+        "authoritative",
+        "curious",
+        "tense",
+        "excited",
+        "reflective"
+      ],
+      "title": "NarrativeIntent",
+      "type": "string"
+    },
+    "P1BScene": {
+      "additionalProperties": false,
+      "properties": {
+        "accent": {
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "title": "Accent",
+          "type": "string"
+        },
+        "duration_seconds": {
+          "anyOf": [
+            {
+              "maximum": 30.0,
+              "minimum": 2.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration Seconds"
+        },
+        "narration": {
+          "maxLength": 300,
+          "minLength": 3,
+          "title": "Narration",
+          "type": "string"
+        },
+        "narration_direction": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NarrationDirection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "subtitle": {
+          "maxLength": 90,
+          "minLength": 3,
+          "title": "Subtitle",
+          "type": "string"
+        },
+        "template": {
+          "$ref": "#/$defs/TemplateName"
+        },
+        "title": {
+          "maxLength": 60,
+          "minLength": 3,
+          "title": "Title",
+          "type": "string"
+        },
+        "transition": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TransitionSettings"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "visual_preset": {
+          "$ref": "#/$defs/VisualPreset"
+        }
+      },
+      "required": [
+        "template",
+        "visual_preset",
+        "title",
+        "subtitle",
+        "narration",
+        "accent"
+      ],
+      "title": "P1BScene",
+      "type": "object"
+    },
+    "P1BVideoSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "background": {
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "title": "Background",
+          "type": "string"
+        },
+        "default_transition": {
+          "$ref": "#/$defs/TransitionSettings"
+        },
+        "fps": {
+          "const": 30,
+          "title": "Fps",
+          "type": "integer"
+        },
+        "height": {
+          "const": 1920,
+          "title": "Height",
+          "type": "integer"
+        },
+        "narration_direction": {
+          "$ref": "#/$defs/NarrationDirection"
+        },
+        "timing": {
+          "$ref": "#/$defs/TimingSettings"
+        },
+        "width": {
+          "const": 1080,
+          "title": "Width",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "fps",
+        "background",
+        "timing",
+        "narration_direction",
+        "default_transition"
+      ],
+      "title": "P1BVideoSettings",
+      "type": "object"
+    },
+    "TemplateName": {
+      "enum": [
+        "title_card",
+        "pan_zoom",
+        "callout"
+      ],
+      "title": "TemplateName",
+      "type": "string"
+    },
+    "TimingMode": {
+      "enum": [
+        "automatic",
+        "manual",
+        "narrative"
+      ],
+      "title": "TimingMode",
+      "type": "string"
+    },
+    "TimingSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "leading_safety_seconds": {
+          "default": 0.18,
+          "maximum": 1.0,
+          "minimum": 0.1,
+          "title": "Leading Safety Seconds",
+          "type": "number"
+        },
+        "max_scene_duration_seconds": {
+          "default": 15.0,
+          "maximum": 30.0,
+          "minimum": 4.0,
+          "title": "Max Scene Duration Seconds",
+          "type": "number"
+        },
+        "min_scene_duration_seconds": {
+          "default": 3.0,
+          "maximum": 15.0,
+          "minimum": 2.0,
+          "title": "Min Scene Duration Seconds",
+          "type": "number"
+        },
+        "mode": {
+          "$ref": "#/$defs/TimingMode"
+        },
+        "trailing_safety_seconds": {
+          "default": 0.3,
+          "maximum": 2.0,
+          "minimum": 0.15,
+          "title": "Trailing Safety Seconds",
+          "type": "number"
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "title": "TimingSettings",
+      "type": "object"
+    },
+    "TransitionSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "duration_seconds": {
+          "maximum": 2.0,
+          "minimum": 0.0,
+          "title": "Duration Seconds",
+          "type": "number"
+        },
+        "easing": {
+          "$ref": "#/$defs/EasingPreset"
+        },
+        "type": {
+          "$ref": "#/$defs/TransitionType"
+        }
+      },
+      "required": [
+        "type",
+        "duration_seconds",
+        "easing"
+      ],
+      "title": "TransitionSettings",
+      "type": "object"
+    },
+    "TransitionType": {
+      "enum": [
+        "cut",
+        "fade",
+        "slide",
+        "zoom",
+        "crossfade"
+      ],
+      "title": "TransitionType",
+      "type": "string"
+    },
+    "VisualPreset": {
+      "enum": [
+        "midnight_cyan",
+        "paper_map",
+        "signal_violet"
+      ],
+      "title": "VisualPreset",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "captions": {
+      "$ref": "#/$defs/CaptionSettings"
+    },
+    "scenes": {
+      "items": {
+        "$ref": "#/$defs/P1BScene"
+      },
+      "maxItems": 3,
+      "minItems": 3,
+      "title": "Scenes",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "1.2",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "video": {
+      "$ref": "#/$defs/P1BVideoSettings"
+    },
+    "voice": {
+      "$ref": "#/$defs/KokoroVoiceSettings"
+    }
+  },
+  "required": [
+    "schema_version",
+    "video",
+    "voice",
+    "captions",
+    "scenes"
+  ],
+  "title": "P1BSceneSpec",
+  "type": "object"
+}

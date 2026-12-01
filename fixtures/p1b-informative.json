@@ -1,0 +1,94 @@
+{
+  "schema_version": "1.2",
+  "video": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "background": "#07111F",
+    "timing": {
+      "mode": "automatic",
+      "leading_safety_seconds": 0.2,
+      "trailing_safety_seconds": 0.35,
+      "min_scene_duration_seconds": 4.0,
+      "max_scene_duration_seconds": 14.0
+    },
+    "narration_direction": {
+      "profile": "documentary",
+      "desired_speed": null,
+      "pause_before_seconds": 0.0,
+      "pause_after_seconds": 0.05,
+      "emphases": [],
+      "intensity": 0.55,
+      "intent": "authoritative"
+    },
+    "default_transition": {
+      "type": "fade",
+      "duration_seconds": 0.5,
+      "easing": "ease_in_out"
+    }
+  },
+  "voice": {
+    "provider": "kokoro-onnx",
+    "language": "pt-BR",
+    "preset": "pf_dora",
+    "speed": 1.0
+  },
+  "captions": {
+    "preset": "karaoke-card-v1",
+    "max_words_per_group": 5,
+    "max_characters_per_group": 36
+  },
+  "scenes": [
+    {
+      "template": "title_card",
+      "visual_preset": "midnight_cyan",
+      "duration_seconds": null,
+      "title": "Conhecimento em movimento",
+      "subtitle": "Informação clara, ritmo guiado pela fala e evidência verificável.",
+      "narration": "A ciência avança quando uma ideia clara encontra dados, método e pessoas dispostas a verificar cada resultado.",
+      "accent": "#35D4FF",
+      "narration_direction": null,
+      "transition": {
+        "type": "fade",
+        "duration_seconds": 0.5,
+        "easing": "ease_in_out"
+      }
+    },
+    {
+      "template": "pan_zoom",
+      "visual_preset": "paper_map",
+      "duration_seconds": null,
+      "title": "Da pergunta à evidência",
+      "subtitle": "A duração da cena acompanha o áudio, sem congelar nem cortar.",
+      "narration": "Luz suave sobre os dados revela padrões, enquanto cada etapa preserva a origem e o contexto da informação.",
+      "accent": "#FFCA5C",
+      "narration_direction": {
+        "profile": "educational",
+        "desired_speed": 0.95,
+        "pause_before_seconds": 0.08,
+        "pause_after_seconds": 0.12,
+        "emphases": [
+          {"start_word_index": 4, "end_word_index": 5, "level": "mild"}
+        ],
+        "intensity": 0.5,
+        "intent": "curious"
+      },
+      "transition": {
+        "type": "slide",
+        "duration_seconds": 0.6,
+        "easing": "ease_out"
+      }
+    },
+    {
+      "template": "callout",
+      "visual_preset": "signal_violet",
+      "duration_seconds": null,
+      "title": "Resultado reproduzível",
+      "subtitle": "Timing, legendas e mídia final compartilham o mesmo plano temporal.",
+      "narration": "Eu vejo um processo confiável quando o vídeo pode ser repetido, conferido e retomado sem perder trabalho válido.",
+      "accent": "#B89CFF",
+      "narration_direction": null,
+      "transition": null
+    }
+  ]
+}
