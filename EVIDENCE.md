@@ -285,3 +285,67 @@ Há testes para schemas legados, schema 1.2, campos extras/código/URL/provider 
 | aprovação vocal/visual humana | NOT_DONE | `docs/qa/P1B-REVIEW.md` |
 | zero custo/API paga/MVP2 | PASS | apenas toolchain local existente |
 
+---
+
+# Evidência P1-C — experimentos audiovisuais controlados
+
+Data: 2026-12-01. Defaults P1-B preservados; MVP2 não iniciado.
+
+## Diretório de comparação
+
+`build/p1c-comparison/` contém:
+
+- três WAVs de voz: `pf_dora`, `pm_alex`, `pm_santa`;
+- cinco WAVs de perfil com `pf_dora` constante;
+- vídeos `baseline.mp4`, `visual-first.mp4`, `audio-first.mp4`;
+- timelines, props, QA, frames, manifesto, relatório e instruções.
+
+O manifesto registra que o experimento de voz não muda perfil, o experimento de perfil não muda voz e o experimento de timing não muda voz nem roteiro.
+
+## Vozes e perfis
+
+As três vozes receberam texto idêntico, speed 1,0 e nenhum perfil alternativo:
+
+| voz | SHA-256 |
+|---|---|
+| `pf_dora` | `70271ef3c98bc97757821e68603c60243cf1aab0a08fe3c8240d05a740805dce` |
+| `pm_alex` | `f67e36a1d955feb984600906c2f8eecc083ce1cd56c763ef01a7f8e8f3dab9f8` |
+| `pm_santa` | `dbb0ed742914acc74b687c588834e4cb9ed19d6c9ebb1d45be836cb8a57e5acd` |
+
+Os perfis usam `pf_dora`; `conversational` é bit a bit igual à amostra de voz `pf_dora`, comprovando que não houve variável escondida. Documentary/educational/suspense/energetic mudam apenas a velocidade allowlisted. Preferência e melhora de entonação: **NOT_DONE**.
+
+## Timing audiovisual
+
+| variante | offsets reais | duração planejada / real | SHA-256 | QA |
+|---|---|---:|---|---|
+| baseline | +500/+667/+400 ms | 22,966667 / 22,976 s | `8b3786146bd6245ba85b53e01bf4bd9ec934d0dd9465a710fd85368abb440bfe` | PASS |
+| visual-first | +200 ms | 23,166667 / 23,168 s | `b65fc87f536b79e485c0733c50b6ebd884b6c120872c8502c86f8096d2704276` | PASS |
+| audio-first | −133,333 ms | 23,500000 / 23,509 s | `56b5f0504afb1baab3e15cb5bc559f0e1466d6e873e2ec6b6bbe7af960b713f7` | PASS |
+
+O audio-first solicitado em −150 ms foi quantizado ao frame mais próximo em 30 FPS. O relógio da fala, WAV e timestamps são os mesmos nas três variantes. QA confirma:
+
+- streams H.264/AAC/mov_text e decode integral;
+- duração compatível com a timeline;
+- limites bruto → composto → MP4 preservados;
+- falas adjacentes não sobrepostas;
+- captions dentro da timeline e relógio inalterado.
+
+Inspeção visual em 8,62 s no audio-first mostrou `Vento` destacado sobre a cena anterior antes do cue visual, confirmando que captions permanecem sincronizadas quando o áudio antecede a imagem. Aprovação subjetiva: **NOT_DONE**.
+
+## Alteração mínima necessária
+
+Voz, perfil e margem visual-first já eram configuração. Audio-first exigiu separar `SceneCaption` da `Sequence` visual e adicionar `retime_visual_cues()` experimental. A mudança não altera defaults: baseline P1-B continua com sua timeline original.
+
+## Status
+
+| item | resultado |
+|---|---|
+| três vozes isoladas | PASS técnico |
+| cinco perfis isolados | PASS técnico |
+| três vídeos com mesmas variáveis exceto timing | PASS técnico |
+| integridade de áudio/captions/duração | PASS |
+| escolha de voz | NOT_DONE |
+| escolha de perfil | NOT_DONE |
+| escolha de timing | NOT_DONE |
+| regressão MVP1/P1-A/P1-B | pendente do checklist final |
+

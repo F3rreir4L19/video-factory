@@ -48,6 +48,8 @@ fixture v1.2 ── validação estrita + capabilities
                                       dois vídeos demonstrativos P1-B
 ```
 
+P1-C é um runner experimental isolado. Ele reutiliza áudio, palavras, captions e composição do P1-B story. A timeline experimental move apenas `start_frame`/duração visual; `speech_start_frame`, WAV e timestamps de palavras permanecem idênticos. Captions são uma camada global independente das cenas visuais, permitindo que audio-first mostre a palavra sobre a cena anterior.
+
 ## Componentes
 
 - `models.py`: contratos v1.0, v1.1 e `P1BSceneSpec` v1.2 estritos e fechados. A camada de dados não aceita código.
@@ -62,6 +64,7 @@ fixture v1.2 ── validação estrita + capabilities
 - `renderer/src/captions.tsx`: template reutilizável `karaoke-card-v1`, grupos de até 5 palavras/34 caracteres no fixture, margem lateral de 70 px e inferior de 104 px. Sem `wordTimings`, preserva a caption estática do MVP1.
 - `qa.py`: contrato de mídia via ffprobe, duração contra timeline, decodificação completa com `-xerror` e amostras PNG em resolução integral.
 - `audio_diagnostics.py`: compara limites ativos do WAV bruto, WAV composto e áudio decodificado do MP4; prova integridade temporal, não naturalidade perceptual.
+- `experiments_p1c.py`: matriz allowlisted de vozes/perfis e três estratégias temporais, com outputs em `build/p1c-comparison/` e cache físico por variante.
 
 ## Idempotência e recuperação
 

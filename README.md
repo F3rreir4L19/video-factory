@@ -1,6 +1,6 @@
-# Video Factory — MVP1 + P1-A + P1-B local
+# Video Factory — MVP1 + P1-A + P1-B + experimentos P1-C locais
 
-Status verificado em 2026-12-01: **PASS técnico** para MVP1, P1-A e P1-B. Naturalidade vocal, revisão visual humana e precisão temporal humana continuam **NOT_DONE**. A extensão é local, não inicia MVP2 e não adiciona dashboard, VPS, n8n, agendador, publicação ou API paga.
+Status verificado em 2026-12-01: **PASS técnico** para MVP1, P1-A, P1-B e os experimentos P1-C. Naturalidade vocal, preferência de timing, revisão visual humana e precisão temporal humana continuam **NOT_DONE**. A extensão é local, não inicia MVP2 e não adiciona dashboard, VPS, n8n, agendador, publicação ou API paga.
 
 ## Resultados atuais
 
@@ -59,6 +59,16 @@ Os dois fixtures são `fixtures/p1b-informative.json` e `fixtures/p1b-story.json
 
 Cada execução persiste `timeline-plan.json`, áudio bruto por cena, relatório de direção, timestamps, QA de mídia e comparação de limites do áudio bruto → WAV composto → MP4. Os perfis comparáveis ficam em `build/p1b/narration-samples/`; preferência de voz/perfil continua `NOT_DONE` até escuta humana.
 
+## Executar os experimentos P1-C
+
+```bash
+.venv/bin/video-factory run-p1c-experiments
+```
+
+O diretório `build/p1c-comparison/` recebe três vozes Kokoro com o mesmo texto/velocidade, cinco perfis com a mesma voz e três vídeos com o mesmo WAV, roteiro e composição: baseline atual, visual-first +200 ms e audio-first configurado em −150 ms (quantizado a −133 ms em 30 FPS). O comando não altera defaults do P1-B.
+
+Manifesto, relatório e instruções ficam no próprio diretório. A avaliação a registrar está em `docs/qa/P1C-REVIEW.md`.
+
 ## Executar o MVP1 preservado
 
 ```bash
@@ -74,6 +84,7 @@ Comandos úteis:
 .venv/bin/video-factory export-schema
 .venv/bin/video-factory export-p1a-schema
 .venv/bin/video-factory export-p1b-schema
+.venv/bin/video-factory export-p1c-schema
 .venv/bin/pytest
 npm run typecheck
 ```

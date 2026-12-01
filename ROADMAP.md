@@ -36,6 +36,17 @@
 - [ ] escuta humana cega dos perfis e ataques de frase
 - [ ] aceite visual humano das transições e do ritmo dos dois demos
 
+## P1-C — experimentos controlados
+
+- [x] três vozes Kokoro com texto/velocidade idênticos
+- [x] cinco perfis com `pf_dora` e voz constante
+- [x] baseline, visual-first +200 ms e audio-first −150 ms configuráveis
+- [x] captions independentes do cue visual e sincronizadas ao relógio de áudio
+- [x] manifesto, relatório, instruções, QA e cache por variante
+- [ ] escolha humana de voz
+- [ ] escolha humana de perfil
+- [ ] escolha humana de posicionamento audiovisual
+
 ## Antes de qualquer MVP2
 
 Requer aceite explícito do proprietário. Itens candidatos, não autorizados nesta fase:

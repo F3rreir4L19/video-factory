@@ -42,5 +42,7 @@ Não foram usados foto, vídeo, música ou voz remota. Os visuais são CSS/SVG p
 
 P1-B não adiciona dependência. As transições usam `Sequence`, `interpolate`, `Easing` e `calculateMetadata` do pacote core Remotion 4.0.548 já registrado; `@remotion/transitions` não foi instalado porque não estava no lockfile offline. A decisão está em `docs/adr/ADR-0003.md`.
 
+P1-C também não adiciona dependência, modelo, voz remota ou asset. Reutiliza Kokoro/Remotion/FFmpeg já registrados e os três embeddings locais `pf_dora`, `pm_alex` e `pm_santa` do mesmo pacote de vozes.
+
 Auditoria final do runtime vencedor: `npm audit --omit=dev` reportou 0 vulnerabilidades e `pip check` reportou dependências consistentes. O experimento Motion Canvas reportou 4 vulnerabilidades (1 high, 3 moderate) na árvore Vite 5 exigida pelo peer de 3.17.2, sem correção automática compatível; ele não integra o runtime escolhido.
 
