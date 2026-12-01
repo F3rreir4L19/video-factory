@@ -7,7 +7,7 @@ Status verificado em 2026-12-01: **PASS técnico** para MVP1, P1-A, P1-B e os ex
 - P1-B informativo: `build/video/video-factory-p1b-p1b-informative.mp4`
 - P1-B história: `build/video/video-factory-p1b-p1b-story.mp4`
 - P1-B: direção narrativa tipada, timing `automatic`/`manual`/`narrative`, margens de áudio e transições `cut`/`fade`/`slide`/`zoom`/`crossfade`
-- P1-A: `build/video/video-factory-p1a.mp4`, SHA-256 `d0bc3b1108e8779a54a5fe50b7ccd5ac3c0e98c1a2d6d87b1314d906cc03b555`
+- P1-A: `build/video/video-factory-p1a.mp4`, SHA-256 `0256ddbac1cb0817749404262cb087ae932bc196ce9e96ad3659615371908ed8`
 - MVP1/eSpeak preservado: `build/video/video-factory-mvp1.mp4`
 - ambos: 1080×1920, 30 FPS, 24,000 s, H.264 `yuv420p`, AAC 48 kHz e `mov_text` `por`
 - P1-A: Kokoro ONNX local, 42 palavras, 100% de cobertura lexical estrutural e captions queimadas com destaque por palavra

@@ -33,8 +33,8 @@ Artefato final:
 
 ```text
 /home/levi/video-factory/build/video/video-factory-mvp1.mp4
-SHA-256 fb4aead523c05d361eefc20c12d8bd3a1553756c974c3c075e3a71fe19b5b4b9
-tamanho 4.599.134 bytes
+SHA-256 204ec3c22bcfbb92973b1de0e1d02cf3f503d43401cba788f91d088ed75a7e2d
+tamanho 4.567.125 bytes
 ```
 
 `ffprobe`: 1080×1920, 30/1 FPS, 24,000 s, vídeo H.264 `yuv420p` range tv, áudio AAC 48 kHz estéreo, legenda `mov_text` idioma `por`. Os três packets de legenda são 0–8, 8–16 e 16–24 s.
@@ -128,8 +128,8 @@ Data: 2026-11-30. Esta seção é aditiva; MVP2 não foi iniciado.
 
 ```text
 /home/levi/video-factory/build/video/video-factory-p1a.mp4
-SHA-256 d0bc3b1108e8779a54a5fe50b7ccd5ac3c0e98c1a2d6d87b1314d906cc03b555
-tamanho 4.347.757 bytes
+SHA-256 0256ddbac1cb0817749404262cb087ae932bc196ce9e96ad3659615371908ed8
+tamanho 4.342.101 bytes
 duração 24,000 s
 ```
 
@@ -181,7 +181,7 @@ O método projeta durações de fonemas do próprio Kokoro, portanto a integrida
 Depois da medição objetiva de -26,9 dB médio/-6,3 dB pico, o provider recebeu normalização local. A invocação final `29223bc85e61` preservou `validate`, regenerou TTS e dependentes, e terminou com QA PASS e o SHA atual acima.
 O no-op final normalizado `7b7f5cfb82cf` teve sete cache hits, zero etapas executadas e concluiu em 1,19 s com o SHA atual.
 
-O MVP1 preservado foi reexecutado após a extensão: invocação `34c30e6f3c60`, seis etapas e QA PASS, SHA atual `9d934e2f76798100ae885600f0c8b5ffde7107d8bb7524953f2ea5ee2cec329e`.
+O MVP1 preservado foi reexecutado após P1-C: invocação `1fd9a5e2d217`, seis etapas e QA PASS, SHA atual `204ec3c22bcfbb92973b1de0e1d02cf3f503d43401cba788f91d088ed75a7e2d`.
 
 ## Testes e dependências
 
@@ -218,8 +218,8 @@ Data: 2026-12-01. Escopo aditivo; MVP2 não iniciado.
 
 | vídeo | modo | duração planejada / real | SHA-256 | QA técnico |
 |---|---|---:|---|---|
-| informativo | `automatic` | 23,000000 / 23,019 s | `632ac951a5c9ade74ee5e6371965b850f1c8c81fc2c73b1429ec32428c23211a` | PASS |
-| história | `narrative` | 22,966667 / 22,976 s | `c0159e288f31eedae91935fc5b3ffb9034019d9cc64a9a9c3a7783e98cf696fa` | PASS |
+| informativo | `automatic` | 23,000000 / 23,019 s | `959e0417b656f49593f84ec52e0311df0fe6e65b757ae18c5f2a3efb8d0720e9` | PASS |
+| história | `narrative` | 22,966667 / 22,976 s | `8b3786146bd6245ba85b53e01bf4bd9ec934d0dd9465a710fd85368abb440bfe` | PASS |
 
 Ambos têm 1080×1920, 30 FPS, H.264 `yuv420p`, AAC, `mov_text por`, duração compatível com a timeline e decodificação integral. Os relatórios estão em `build/p1b/p1b-informative/qa/` e `build/p1b/p1b-story/qa/`.
 
@@ -347,5 +347,15 @@ Voz, perfil e margem visual-first já eram configuração. Audio-first exigiu se
 | escolha de voz | NOT_DONE |
 | escolha de perfil | NOT_DONE |
 | escolha de timing | NOT_DONE |
-| regressão MVP1/P1-A/P1-B | pendente do checklist final |
+| regressão MVP1/P1-A/P1-B | PASS |
+
+## Cache e regressão final P1-C
+
+- no-op `0e48d3d31b5b`: sete cache hits, zero etapas executadas, hashes preservados;
+- MVP1 `1fd9a5e2d217`: PASS;
+- P1-A `c16a4d84ca72`: PASS técnico, qualidade humana NOT_DONE;
+- P1-B informativo `7ba0018acc9d`: PASS;
+- P1-B story `5f830039466b`: nove cache hits, PASS.
+
+Portanto, a regressão MVP1/P1-A/P1-B é **PASS**.
 
