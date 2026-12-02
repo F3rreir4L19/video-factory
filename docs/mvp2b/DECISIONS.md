@@ -83,3 +83,44 @@ Um subagente somente leitura revisou o commit `89848ca`. Sete achados foram repr
 ## 9. Skips de teste
 
 Dois skips, ambos em `tests/test_generated_artifacts.py`: linha 75 (vídeos de demonstração P1-B não gerados) e linha 100 (diretório de comparação P1-C não gerado). Causa: artefatos de `build/` (ignorado pelo Git) inexistentes nesta VM; os testes são condicionais por design. Não são regressão e não têm relação com o MVP2-B. A spec citava 3 skips (relatório da migração); aqui há 2 desde o primeiro `pytest -rs` e **não investiguei a causa da diferença** (estado de `build/` na VM de origem não é conhecido). Para destravá-los: `run-p1b-demos` e `run-p1c-experiments`.
+
+---
+
+# MVP2-B-R1 — integração OpenRouter (free-only) e `ws`
+
+Data: 2026-12-02. Escopo: `docs/mvp2b/r1/REPORT.md` (resultados medidos e veredito por critério).
+
+## 10. Provedor autorizado e política free-only (atualiza §3)
+
+OpenRouter passa a ser o primeiro provedor remoto autorizado, **somente com modelos `:free`** e **sem fallback pago**. Reutiliza o adaptador `openai-compatible`; não foi criado outro adaptador.
+
+| controle | implementação | prova |
+|---|---|---|
+| só modelo explícito `<vendor>/<modelo>:free` em `openrouter.ai` | `enforce_free_only` no construtor; recusa ids pagos, o roteador `openrouter/free`, ids sem vendor e sufixos de roteamento (`:free:nitro`, `:nitro`, `:floor`) | 11 casos parametrizados + 3 mutações verificadas |
+| preço zero comprovado antes de qualquer POST | `preflight()` lê o catálogo público (`GET /models`, **sem** `Authorization`) e exige todos os campos de `pricing` == 0 e `response_format` anunciado (se `json_mode`) | `generate()` bloqueia o POST se a prova falha; teste "paid listing blocks the POST" |
+| sem fallback | payload leva um único `model`; nunca `models` nem `provider` | teste inspeciona o corpo enviado |
+| custo observado | resposta com `usage.cost` > 0 vira `ProviderError` ("free-only policy violated"); `cost`, `response_model` e `latency_seconds` entram em `attempts[].provider_meta` | testes de custo zero/não zero |
+| chave só do ambiente | nome da variável por `--api-key-env` (`OPENROUTER_API_KEY`); endpoint remoto sem chave falha **antes** da rede | teste sem chave: 0 chamadas |
+| `--allow-remote` continua exigido | o hostname `openrouter.ai` não é um atalho de confiança; hosts parecidos (`openrouter.ai.evil.example`) caem na regra geral | teste de lookalike |
+
+Erros HTTP agora são classificados sem repassar o corpo do servidor: 401 autenticação, **402 pagamento exigido (tratado como violação do free-only)**, 403, 404, 429 com `Retry-After` numérico limitado a 86 400 s, 5xx. Nenhum retry automático (limite de taxa e autenticação não são amplificados); só as ≤ 2 correções de JSON inválido continuam existindo. Erro dentro de resposta 200 (`{"error":…}`), `finish_reason=error` e `finish_reason=length` falham fechado e nunca chegam à validação.
+
+`check-planner` valida a configuração sem gerar nada: com endpoint remoto e variável ausente retorna `NOT_READY` (exit 1), nunca PASS.
+
+**Limite conhecido:** a política protege o cliente; não controla configurações da conta no lado do OpenRouter. O catálogo público é lido a cada execução real, mas uma mudança de preço entre o preflight e o POST só seria detectada pelo `usage.cost` da resposta.
+
+## 11. `ws` — atualização via `overrides` (substitui a decisão de §8)
+
+§8 deixou o `overrides` do `ws` como decisão pendente do mantenedor. O objetivo R1 pediu investigar em ambiente isolado e executar regressões antes de qualquer mudança definitiva.
+
+Investigação em cópia isolada (`package*.json`, `tsconfig.json`, `renderer/src`; `node_modules` do projeto intocado): `overrides: {"ws": "8.23.1"}` → `npm audit` **6 HIGH → 0**, lockfile muda apenas o bloco do `ws` (8.21.0 → 8.23.1), `tsc` PASS, smoke Remotion (renderiza via DevTools/`ws` com o Chromium) PASS + `ffmpeg -xerror` PASS.
+
+Aplicado no projeto somente depois disso: `npm ci` com o novo lockfile, `npm audit` 0, typecheck PASS, `run-mvp1` (render completo, 6 etapas em cache miss) + ffmpeg PASS e `run-mvp2a` (resultado em `docs/mvp2b/r1/REPORT.md`).
+
+Desvio assumido: `@remotion/renderer@4.0.548` declara `ws` **fixado** em `8.21.0`; o override o substitui por 8.23.1 (mesma linha 8.x, só versões menores). O Remotion não validou essa combinação; a evidência é nossa (testes acima). Reversão: remover `overrides` de `package.json` e restaurar `package-lock.json` pelo git. O downgrade major sugerido por `npm audit fix --force` continua rejeitado. Reavaliar quando o Remotion publicar versão com `ws` corrigido e remover o override então.
+
+## 12. Revisão independente do R1
+
+Um subagente somente leitura revisou o diff não commitado. Achado **HIGH** reproduzido e corrigido: `enforce_free_only` e `preflight` comparavam o host por string, então `https://openrouter.ai./api/v1` (ponto final) e `https://openrouter。ai/api/v1` (U+3002, mapeado a `.` por IDNA) contornavam a política e permitiriam um modelo pago com a chave. Correção: host canônico (minúsculo, sem ponto final), subdomínios de `openrouter.ai` também governados e hosts não-ASCII recusados; testes de regressão para cada variante. Achados LOW também corrigidos, cada um com teste: `Retry-After` com dígitos não-ASCII/gigantes (`int()` levantava `ValueError` fora do handler), catálogo com formato inesperado (`data`, `supported_parameters`, `top_provider`), `pricing` booleano ou incompleto aceito como gratuito, `cost` string/negativo/`NaN` aceito (e `NaN` chegaria ao manifesto), booleanos contados como tokens, injeção por variáveis `VF_R1_*` no script (agora rejeitadas fora de `[A-Za-z0-9_./:@-]`) e extração do caminho do manifest ancorada em `diagnostics: build/mvp2b/<16 hex>/manifest.json`.
+
+Não corrigido por decisão: `response_model` é registrado, não comparado com o modelo pedido (o OpenRouter pode devolver o slug sem `:free`; comparar geraria falso FAIL sem ganho de segurança, pois o controle é o `usage.cost`). Passar o valor da chave em `--api-key-env` (erro do operador) o exibiria na mensagem de `NOT_READY`; o nome da variável é validado como `[A-Z_][A-Z0-9_]*`, mas isso não impede colar uma chave maiúscula ali. Revisão por modelo, não auditoria formal.

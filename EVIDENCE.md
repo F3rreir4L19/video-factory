@@ -450,3 +450,11 @@ Relatório completo: `docs/mvp2b/REPORT.md`. Resumo verificável:
 - os SHA-256 dos MP4 gerados nesta VM (MVP1 `7e1fb711…`, MVP2-A `2203098c…`) diferem dos registrados acima porque o contêiner não é bit a bit reproduzível entre toolchains; durações idênticas;
 - plano demo `a-maquina-sete`: validado (`048e9312…`), **sem recibo e sem render**; fala bruta medida em 132,95 s (projeção final ≈ 154 s, não verificada);
 - integração com LLM real: **NOT_DONE**; adaptador testado só contra stub em loopback; custo incremental US$ 0.
+
+## MVP2-B-R1 (2026-12-02)
+
+Veredito: **NÃO PASS — chamada real bem-sucedida NOT_DONE** (sem `OPENROUTER_API_KEY`). Detalhes por critério em `docs/mvp2b/r1/REPORT.md`; evidência em `docs/mvp2b/r1/evidence/`.
+
+- pytest `-rs`: 235 passed, 0 skipped; typecheck PASS; `npm audit`: 0 vulnerabilidades (`overrides` `ws` 8.23.1 após regressão: smoke Remotion isolado, `run-mvp1` + `run-mvp2a` completos, ffmpeg `-xerror` PASS nos dois MP4; SHAs `204ec3c2…` e `cc856d83…` iguais aos históricos).
+- OpenRouter: preço zero de `google/gemma-4-31b-it:free` provado no catálogo público; 401 real com chave falsa tratado e sem vazamento; 429/timeout/truncamento/resposta inválida **somente com mock**.
+- Revisão independente: 1 HIGH (bypass de host `openrouter.ai.`/IDNA) + 8 LOW corrigidos com testes.

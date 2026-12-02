@@ -1,0 +1,16 @@
+{
+  "api_key_env": "OPENROUTER_API_KEY",
+  "api_key_present": false,
+  "catalog_checked": true,
+  "context_length": 262144,
+  "max_completion_tokens": 32768,
+  "model": "google/gemma-4-31b-it:free",
+  "pricing_fields": [
+    "completion",
+    "prompt"
+  ],
+  "reason": "environment variable OPENROUTER_API_KEY is not set",
+  "response_format_supported": true,
+  "status": "NOT_READY",
+  "zero_priced": true
+}

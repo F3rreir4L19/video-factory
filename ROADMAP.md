@@ -69,7 +69,7 @@ Especificação normativa: docs/mvp2b/SPEC.md.
 - [x] Interface mínima de planejador, fluxo offline `manual-import` e adaptador opcional OpenAI-compatível (somente stub em loopback).
 - [x] Evolução mínima de proveniência do CreativePlan 2.0 (`openai_compatible`, `mvp2b-creative-plan-v1`, `source_briefing` por hash) com compatibilidade demonstrada.
 - [x] Plano demo validado (`docs/mvp2b/demo/`), sem recibo e sem render.
-- [ ] **NOT_DONE:** chamada real a um provedor LLM (nenhum provedor viável e autorizado nesta VM). Mock/stub nunca contam como PASS.
+- [ ] **NOT_DONE:** chamada real bem-sucedida a um provedor LLM. R1: OpenRouter free-only autorizado e configuração provada contra o catálogo real, mas sem `OPENROUTER_API_KEY` no ambiente (só 401 real com chave falsa). Mock/stub nunca contam como PASS. Ver `docs/mvp2b/r1/REPORT.md`.
 - [x] Testes, typecheck, regressões MVP1/MVP2-A, segurança e relatório (`docs/mvp2b/REPORT.md`).
 - [ ] Revisão humana do novo conteúdo e aprovação/render do plano demo: **NOT_DONE** (separado do aceite técnico).
 

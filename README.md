@@ -123,7 +123,7 @@ O MVP2-B gera um CreativePlan 2.0 validado e revisável a partir de um briefing,
 .venv/bin/video-factory validate-mvp2b --plan docs/mvp2b/demo/plan.validated.json   # somente leitura
 ```
 
-A saída fica em `build/mvp2b/<run_id>/` (briefing, prompt, candidato bruto, plano validado, manifesto com SHA-256). Depois siga `prepare-mvp2a` → revisão humana → `approve-mvp2a` (por uma pessoa) → `run-mvp2a`. O adaptador `--provider openai-compatible` existe, mas **nenhum provedor LLM real foi testado**: status NOT_DONE. Relatório: `docs/mvp2b/REPORT.md`; decisões: `docs/mvp2b/DECISIONS.md`.
+A saída fica em `build/mvp2b/<run_id>/` (briefing, prompt, candidato bruto, plano validado, manifesto com SHA-256). Depois siga `prepare-mvp2a` → revisão humana → `approve-mvp2a` (por uma pessoa) → `run-mvp2a`. O adaptador `--provider openai-compatible` aceita OpenRouter **somente com modelos `:free`** (`check-planner` valida a configuração; `scripts/mvp2b-real-demo.sh` coleta a evidência). Falta chave no ambiente: a chamada real bem-sucedida continua **NOT_DONE** (só um 401 real com chave falsa foi observado). Relatórios: `docs/mvp2b/REPORT.md`, `docs/mvp2b/r1/REPORT.md`; decisões: `docs/mvp2b/DECISIONS.md`. `npm audit`: 0 vulnerabilidades via `overrides` do `ws` (DECISIONS §11).
 
 ## Segurança do SceneSpec
 
