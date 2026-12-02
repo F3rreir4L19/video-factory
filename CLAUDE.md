@@ -6,7 +6,7 @@ Leia e respeite **AGENTS.md** e, antes de executar MVP2-B, **docs/mvp2b/SPEC.md*
 - Ubuntu Server; Python 3.13 na .venv; Node 22; Remotion, Chromium, FFmpeg, Kokoro ONNX.
 - Fonte canônica: README.md, ARCHITECTURE.md, ROADMAP.md, EVIDENCE.md, schemas/creative-plan-v2.schema.json, src/video_factory/models.py e library/assets/catalog.json.
 - Não reescrever nem contornar os pipelines MVP1–MVP2-A; preserve validação, hashes, logs, cache, recuperação, allowlists e aprovação.
-- O planejamento por LLM é apenas um operador opcional da Video Factory. Geração, validação, aprovação e renderização são fronteiras separadas.
+- OpenRouter free-only é o primeiro provedor externo autorizado para testes: leia o contrato no SPEC, não use modelos pagos e nunca registre chaves. O planejamento por LLM é apenas um operador opcional da Video Factory. Geração, validação, aprovação e renderização são fronteiras separadas.
 - Não invente PASS, aprovação humana, acesso API ou resultados de testes.
 
 ## Tarefa atual
