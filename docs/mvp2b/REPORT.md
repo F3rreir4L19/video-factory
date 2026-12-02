@@ -27,6 +27,7 @@ Avaliações humanas de voz, narrativa, ritmo, captions e visual: **NOT_DONE** (
 |---|---|
 | `.venv/bin/pytest -rs` | **163 passed, 2 skipped** (165 testes: 56 anteriores + 109 novos). Skips: `test_generated_artifacts.py:75` (demos P1-B não gerados) e `:100` (comparação P1-C não gerada) — artefatos de `build/` ausentes, não regressão |
 | `npm run typecheck` | **PASS** |
+| `npm ci` (lockfile) | **PASS**, executado em cópia isolada (`package*.json`, `tsconfig.json`, `renderer/src`) para não arriscar o `node_modules` do renderer: 2,8 s, `package-lock.json` idêntico depois, `ws@8.21.0`/`remotion@4.0.548`, `tsc` PASS e os mesmos 6 HIGH na instalação limpa. O `node_modules` do projeto **não** foi reinstalado |
 | `npm audit` | 6 HIGH, causa única `ws@8.21.0` (GHSA-37g9-w4hg-h9qr); `--force` = downgrade major do `@remotion/cli`; **sem alteração de dependências** (`DECISIONS.md` §8) |
 | `run-mvp1` | **PASS** (61 s, pico 0,96 GB); MP4 SHA `7e1fb711…cc40f` |
 | `ffmpeg -xerror` MVP1 | **PASS** |
