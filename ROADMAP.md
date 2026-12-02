@@ -60,15 +60,26 @@
 - [x] documentação, relatório técnico, evidência e checklist humano
 - [ ] aprovação humana de voz, narrativa, ritmo, captions e visual do vídeo completo
 
-## Depois do MVP2-A
+## MVP2-B — autorizado para implementação (2026-12-02)
 
-MVP2-B/C/D/E não estão autorizados. Itens candidatos:
+Especificação normativa: docs/mvp2b/SPEC.md.
 
-- troca definitiva de voz ou modelo sem o review humano do P1-A;
-- promover MFA/WhisperX a default sem gold set pt-BR;
-- biblioteca de fixtures/templates adicionais;
-- empacotamento Docker e benchmark em VPS;
-- filas, dashboard, n8n, agendador ou publicação.
+- [ ] Inspecionar contratos reais e realizar preflight na VM nova (pytest -rs, npm audit e classificação dos alertas).
+- [ ] Expor catálogo de capacidades verdadeiro e versionado.
+- [ ] Implementar interface mínima de planejador LLM e fluxo offline/manual; suporte a provedor real apenas quando disponível e autorizado, sem custo incremental obrigatório.
+- [ ] Evoluir metadados de CreativePlan 2.0 somente quando necessário para briefings diferentes, com compatibilidade demonstrada.
+- [ ] Gerar plano validado, preservando aprovações por hash e exigência humana para render final.
+- [ ] Demonstrar chamada real ao provedor quando viável; caso contrário, registrar NOT_DONE explícito, nunca mock como PASS.
+- [ ] PASS de testes, typecheck, regressões, segurança, evidências e relatório.
+- [ ] Revisão humana do novo conteúdo continua separada do aceite técnico.
 
-Não há compromisso de implementar esses itens, e nenhum deles deve entrar silenciosamente no MVP2-A.
+## Fases futuras — não autorizadas nesta etapa
 
+- MVP2-C: pesquisa e checagem de conteúdo factual.
+- MVP2-D: expansão de biblioteca visual, styles/characters/assets, com avaliação futura dos materiais externos.
+- MVP2-E: validação integrada de produção criativa.
+- MVP3: projetos, canais, filas e agendamento.
+- MVP4: conectores com plataformas, métricas, tendências e publicação.
+- MVP5: automação e operação orientada por agentes/feedback.
+
+Não iniciar essas etapas sem autorização. Não contratar APIs, publicar ou adicionar infraestrutura de produção durante MVP2-B.
