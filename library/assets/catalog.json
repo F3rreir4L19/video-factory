@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "catalog_version": "mvp2a-visual-library-v1",
+  "assets": [
+    {"asset_id": "rain_streaks", "category": "procedural_overlay", "version": "1.0", "origin": "project-authored", "license": "MIT", "renderer": "remotion-4.0.548"},
+    {"asset_id": "window_shadow", "category": "procedural_overlay", "version": "1.0", "origin": "project-authored", "license": "MIT", "renderer": "remotion-4.0.548"},
+    {"asset_id": "phone_glow", "category": "procedural_object", "version": "1.0", "origin": "project-authored", "license": "MIT", "renderer": "remotion-4.0.548"},
+    {"asset_id": "hallway_lines", "category": "procedural_environment", "version": "1.0", "origin": "project-authored", "license": "MIT", "renderer": "remotion-4.0.548"},
+    {"asset_id": "receipt_paper", "category": "procedural_object", "version": "1.0", "origin": "project-authored", "license": "MIT", "renderer": "remotion-4.0.548"},
+    {"asset_id": "clock_face", "category": "procedural_object", "version": "1.0", "origin": "project-authored", "license": "MIT", "renderer": "remotion-4.0.548"}
+  ]
+}

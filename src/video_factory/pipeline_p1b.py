@@ -10,14 +10,14 @@ from pydantic import ValidationError
 from .audio import COMPOSITOR_VERSION, compose_timeline_audio
 from .audio_diagnostics import diagnose_audio_boundaries
 from .hashing import sha256_file, source_tree_hash, stable_hash
-from .models import P1BSceneSpec
+from .models import CreativePlan, P1BSceneSpec
 from .pipeline import Pipeline, SimulatedInterruption, atomic_json
 from .providers.alignment_kokoro import P1BKokoroDurationAlignment
 from .providers.renderer_remotion import RemotionRenderer
 from .providers.tts_kokoro import KokoroOnnxTTS
 from .qa import validate_media
 from .subprocesses import run_command
-from .timing import TIMELINE_VERSION, resolve_timeline
+from .timing import TIMELINE_VERSION, resolve_timeline, retime_visual_cues
 
 
 P1B_PIPELINE_VERSION = "p1b-v1"
@@ -35,11 +35,22 @@ P1B_STEPS = (
 
 
 class P1BPipeline(Pipeline):
+    spec_model = P1BSceneSpec
+    pipeline_version = P1B_PIPELINE_VERSION
+    run_prefix = "p1b"
+    build_namespace = "p1b"
+    output_prefix = "video-factory-p1b"
+    validation_label = "P1BSceneSpec"
+    visual_offset_seconds: float | None = None
+    duration_bounds: tuple[float, float] | None = None
+
     def __init__(self, project_root: Path, fixture: Path, fail_after: str | None = None):
-        super().__init__(project_root, fixture, fail_after=fail_after, run_prefix="p1b")
+        super().__init__(
+            project_root, fixture, fail_after=fail_after, run_prefix=self.run_prefix
+        )
         safe_stem = re.sub(r"[^a-z0-9-]+", "-", fixture.stem.lower()).strip("-")
         self.artifact_name = safe_stem or self.input_hash[:12]
-        self.p1b_build = self.build / "p1b" / self.artifact_name
+        self.p1b_build = self.build / self.build_namespace / self.artifact_name
 
     def run(self) -> dict:
         self.state.begin_run(self.run_id, self.input_hash)
@@ -47,24 +58,25 @@ class P1BPipeline(Pipeline):
             "run_started",
             fixture=str(self.fixture),
             input_hash=self.input_hash,
-            pipeline_version=P1B_PIPELINE_VERSION,
+            pipeline_version=self.pipeline_version,
             pid=os.getpid(),
         )
         try:
             raw = json.loads(self.fixture.read_text(encoding="utf-8"))
             try:
-                spec = P1BSceneSpec.model_validate(raw)
+                spec = self.spec_model.model_validate(raw)
             except ValidationError as error:
-                raise RuntimeError(f"Invalid P1BSceneSpec: {error}") from error
+                raise RuntimeError(f"Invalid {self.validation_label}: {error}") from error
 
             validated = self.p1b_build / "spec" / "validated.json"
             validate_key = stable_hash(
                 {
-                    "version": P1B_PIPELINE_VERSION,
+                    "version": self.pipeline_version,
                     "input": self.input_hash,
                     "model_source": source_tree_hash(
                         self.root, ("src/video_factory/models.py",)
                     ),
+                    "validation_context": getattr(self, "validation_context", {}),
                 }
             )
             self._step(
@@ -121,6 +133,9 @@ class P1BPipeline(Pipeline):
             timing_key = stable_hash(
                 {
                     "version": TIMELINE_VERSION,
+                    "pipeline_version": self.pipeline_version,
+                    "visual_offset_seconds": self.visual_offset_seconds,
+                    "duration_bounds": self.duration_bounds,
                     "timings": sha256_file(raw_timings),
                     "policy": spec.video.timing.model_dump(mode="json"),
                     "direction_pauses": directions,
@@ -149,7 +164,7 @@ class P1BPipeline(Pipeline):
                 / "renderer"
                 / "public"
                 / "generated"
-                / f"p1b-{self.artifact_name}-narration.wav"
+                / f"{self.run_prefix}-{self.artifact_name}-narration.wav"
             )
             audio_manifest = self.p1b_build / "audio" / "compositor-manifest.json"
             audio_key = stable_hash(
@@ -206,7 +221,7 @@ class P1BPipeline(Pipeline):
             props = self.p1b_build / "spec" / "render-props.json"
             props_key = stable_hash(
                 {
-                    "version": "p1b-render-props-v1",
+                    "version": f"{self.pipeline_version}-render-props-v1",
                     "validated": sha256_file(validated),
                     "timeline": sha256_file(timeline_path),
                     "words": sha256_file(words),
@@ -244,7 +259,7 @@ class P1BPipeline(Pipeline):
                 ("props", "audio"),
             )
 
-            final_video = self.build / "video" / f"video-factory-p1b-{self.artifact_name}.mp4"
+            final_video = self.build / "video" / f"{self.output_prefix}-{self.artifact_name}.mp4"
             ffmpeg_version = run_command(["ffmpeg", "-version"]).stdout.splitlines()[0]
             mux_key = stable_hash(
                 {
@@ -285,7 +300,7 @@ class P1BPipeline(Pipeline):
             ]
             qa_key = stable_hash(
                 {
-                    "version": "qa-p1b-v1",
+                    "version": f"qa-{self.pipeline_version}-v1",
                     "video": sha256_file(final_video),
                     "audio": sha256_file(composed_audio),
                     "timeline": sha256_file(timeline_path),
@@ -354,7 +369,7 @@ class P1BPipeline(Pipeline):
             self.state.close()
 
     @staticmethod
-    def _write_validated(path: Path, spec: P1BSceneSpec) -> dict:
+    def _write_validated(path: Path, spec: P1BSceneSpec | CreativePlan) -> dict:
         atomic_json(path, spec.model_dump(mode="json"))
         return {
             "schema_version": spec.schema_version,
@@ -363,13 +378,21 @@ class P1BPipeline(Pipeline):
             "tts_provider": spec.voice.provider,
         }
 
-    @staticmethod
     def _resolve_timeline(
-        spec: P1BSceneSpec, raw_timings: Path, output: Path
+        self, spec: P1BSceneSpec | CreativePlan, raw_timings: Path, output: Path
     ) -> dict:
         payload = resolve_timeline(
             spec, json.loads(raw_timings.read_text(encoding="utf-8"))
         )
+        if self.visual_offset_seconds is not None:
+            payload = retime_visual_cues(payload, self.visual_offset_seconds)
+        if self.duration_bounds is not None:
+            minimum, maximum = self.duration_bounds
+            if not minimum <= payload["total_seconds"] <= maximum:
+                raise RuntimeError(
+                    f"Resolved duration {payload['total_seconds']:.3f}s is outside "
+                    f"the required {minimum:.0f}-{maximum:.0f}s range"
+                )
         atomic_json(output, payload)
         return {
             "mode": payload["mode"],
@@ -396,7 +419,7 @@ class P1BPipeline(Pipeline):
 
     @staticmethod
     def _compose_props(
-        spec: P1BSceneSpec,
+        spec: P1BSceneSpec | CreativePlan,
         timeline: dict,
         words: Path,
         audio_name: str,

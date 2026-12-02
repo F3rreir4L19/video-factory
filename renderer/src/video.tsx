@@ -12,8 +12,16 @@ import {
 } from 'remotion';
 import {SceneCaption, type WordTiming} from './captions';
 
-type TemplateName = 'title_card' | 'pan_zoom' | 'callout';
-type VisualPreset = 'midnight_cyan' | 'paper_map' | 'signal_violet';
+type TemplateName =
+  | 'title_card' | 'pan_zoom' | 'callout'
+  | 'narrative_hook' | 'location_card' | 'kinetic_quote'
+  | 'evidence_board' | 'split_focus' | 'resolution_card';
+type VisualPreset =
+  | 'midnight_cyan' | 'paper_map' | 'signal_violet'
+  | 'rainy_night' | 'warm_apartment' | 'phone_glow'
+  | 'paper_trail' | 'cold_hallway' | 'dawn_relief';
+type MotionPreset = 'slow_push' | 'drift_left' | 'drift_right' | 'pulse_focus' | 'reveal_up' | 'settle';
+type AssetId = 'rain_streaks' | 'window_shadow' | 'phone_glow' | 'hallway_lines' | 'receipt_paper' | 'clock_face';
 type TransitionType = 'cut' | 'fade' | 'slide' | 'zoom' | 'crossfade';
 type EasingPreset = 'linear' | 'ease_in' | 'ease_out' | 'ease_in_out';
 
@@ -44,6 +52,11 @@ type Scene = {
   subtitle: string;
   narration: string;
   accent: string;
+  scene_id?: string;
+  narrative_role?: string;
+  visual_intent?: string;
+  motion?: MotionPreset;
+  assets?: {asset_id: AssetId; version: '1.0'}[];
 };
 
 export type VideoFactoryProps = {
@@ -139,12 +152,85 @@ const Callout: React.FC<SceneComponentProps> = ({scene, index, total, durationFr
   );
 };
 
+const narrativePalettes: Record<string, {background: string; surface: string; ink: string; muted: string}> = {
+  rainy_night: {background: '#050A14', surface: '#10233A', ink: '#F5FAFF', muted: '#9AB2C8'},
+  warm_apartment: {background: '#21150F', surface: '#5B3829', ink: '#FFF7E8', muted: '#DABFA7'},
+  phone_glow: {background: '#080C18', surface: '#17244A', ink: '#F3F7FF', muted: '#9DAFD5'},
+  paper_trail: {background: '#171513', surface: '#E8DDCA', ink: '#FFF9ED', muted: '#CDBFA8'},
+  cold_hallway: {background: '#071318', surface: '#18343B', ink: '#F0FDFF', muted: '#93B4BA'},
+  dawn_relief: {background: '#1A1623', surface: '#BB6E54', ink: '#FFF8EF', muted: '#E0C7BE'},
+};
+
+const motionTransform = (motion: MotionPreset | undefined, progress: number) => {
+  switch (motion) {
+    case 'drift_left': return `translateX(${-36 * progress}px) scale(${1.04 + progress * 0.04})`;
+    case 'drift_right': return `translateX(${36 * progress}px) scale(${1.04 + progress * 0.04})`;
+    case 'pulse_focus': return `scale(${1.02 + Math.sin(progress * Math.PI * 3) * 0.025})`;
+    case 'reveal_up': return `translateY(${48 * (1 - progress)}px) scale(${0.98 + progress * 0.02})`;
+    case 'settle': return `scale(${1.06 - progress * 0.06})`;
+    case 'slow_push':
+    default: return `scale(${1.02 + progress * 0.08})`;
+  }
+};
+
+const ProceduralAsset: React.FC<{asset: AssetId; accent: string; progress: number; index: number}> = ({asset, accent, progress, index}) => {
+  if (asset === 'rain_streaks') {
+    return <>{Array.from({length: 18}, (_, line) => <div key={line} style={{position: 'absolute', top: -240 + ((line * 173 + progress * 420) % 2200), left: 40 + ((line * 131) % 980), width: 2, height: 170, transform: 'rotate(14deg)', background: 'linear-gradient(transparent, rgba(167,217,255,.32))'}} />)}</>;
+  }
+  if (asset === 'window_shadow') {
+    return <div style={{position: 'absolute', right: -90, top: 190, width: 760, height: 1050, opacity: .19, transform: 'rotate(-8deg)', backgroundImage: 'linear-gradient(90deg, transparent 46%, #000 47%, #000 53%, transparent 54%), linear-gradient(transparent 47%, #000 48%, #000 53%, transparent 54%)'}} />;
+  }
+  if (asset === 'phone_glow') {
+    return <div style={{position: 'absolute', left: 215, top: 360, width: 650, height: 940, borderRadius: 78, border: `5px solid ${accent}99`, boxShadow: `0 0 ${90 + progress * 70}px ${accent}55, inset 0 0 80px rgba(0,0,0,.8)`, background: 'linear-gradient(165deg,#101B35,#050812)'}} />;
+  }
+  if (asset === 'hallway_lines') {
+    return <svg viewBox="0 0 1080 1920" style={{position: 'absolute', inset: 0, opacity: .32}}><path d="M80 1800 L430 180 L650 180 L1000 1800 M0 1560 L1080 1560 M120 1290 L960 1290" fill="none" stroke={accent} strokeWidth="8" /></svg>;
+  }
+  if (asset === 'receipt_paper') {
+    return <div style={{position: 'absolute', left: 180 + index * 22, top: 420 + index * 18, width: 720, height: 820, transform: `rotate(${-5 + progress * 2}deg)`, background: '#F2E7D3', color: '#2A2520', padding: 55, boxShadow: '0 40px 100px rgba(0,0,0,.48)'}}><div style={{height: 11, background: '#3B332A', marginBottom: 34}} />{Array.from({length: 8}, (_, row) => <div key={row} style={{height: 8, width: `${92 - row * 5}%`, background: row === 5 ? accent : '#958875', marginBottom: 34, opacity: .7}} />)}</div>;
+  }
+  return <div style={{position: 'absolute', left: 240, top: 360, width: 600, height: 600, border: `14px solid ${accent}88`, borderRadius: '50%', boxShadow: `0 0 80px ${accent}44`}}>{Array.from({length: 12}, (_, tick) => <div key={tick} style={{position: 'absolute', left: 286, top: 16, width: 8, height: 55, background: '#FFF', transformOrigin: '4px 284px', transform: `rotate(${tick * 30}deg)`, opacity: .7}} />)}</div>;
+};
+
+const NarrativeScene: React.FC<SceneComponentProps> = ({scene, index, total, durationFrames}) => {
+  const frame = useCurrentFrame();
+  const progress = interpolate(frame, [0, Math.max(1, durationFrames - 1)], [0, 1], {extrapolateRight: 'clamp'});
+  const palette = narrativePalettes[scene.visual_preset] ?? narrativePalettes.rainy_night;
+  const entrance = interpolate(frame, [4, 28], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
+  const assets = scene.assets ?? [];
+  const isSplit = scene.template === 'split_focus';
+  const isEvidence = scene.template === 'evidence_board';
+  const isQuote = scene.template === 'kinetic_quote';
+  return (
+    <AbsoluteFill style={{background: palette.background, color: palette.ink, overflow: 'hidden'}}>
+      <div style={{position: 'absolute', inset: -70, transform: motionTransform(scene.motion, progress), background: `radial-gradient(circle at ${25 + progress * 35}% ${28 + progress * 12}%, ${palette.surface} 0%, ${palette.background} 58%)`}} />
+      {assets.map((item, assetIndex) => <ProceduralAsset key={`${item.asset_id}-${assetIndex}`} asset={item.asset_id} accent={scene.accent} progress={progress} index={assetIndex} />)}
+      {isSplit && <><div style={{position: 'absolute', left: 74, top: 270, width: 430, height: 950, borderRadius: 38, background: `${palette.surface}CC`, border: `2px solid ${scene.accent}77`}} /><div style={{position: 'absolute', right: 74, top: 430, width: 430, height: 950, borderRadius: 38, background: 'rgba(0,0,0,.36)', border: '2px solid rgba(255,255,255,.16)'}} /></>}
+      {isEvidence && <svg viewBox="0 0 1080 1920" style={{position: 'absolute', inset: 0, opacity: .65}}><path d="M180 520 L750 710 L310 1120 L860 1300" fill="none" stroke={scene.accent} strokeWidth="7" strokeDasharray="18 16" /><circle cx="180" cy="520" r="28" fill={scene.accent} /><circle cx="750" cy="710" r="28" fill={scene.accent} /><circle cx="310" cy="1120" r="28" fill={scene.accent} /><circle cx="860" cy="1300" r="28" fill={scene.accent} /></svg>}
+      <div style={{position: 'absolute', top: 66, left: 70, right: 70, display: 'flex', justifyContent: 'space-between', fontFamily: fonts, fontSize: 22, letterSpacing: 3, textTransform: 'uppercase', color: palette.muted}}><span>Relato original</span><span style={{color: scene.accent, fontWeight: 800}}>{String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}</span></div>
+      <div style={{position: 'absolute', left: 72, right: 72, top: isQuote ? 390 : 245, opacity: entrance, transform: `translateY(${(1 - entrance) * 55}px)`}}>
+        <div style={{display: 'inline-flex', padding: '12px 20px', borderRadius: 99, background: scene.accent, color: '#071019', fontFamily: fonts, fontSize: 21, fontWeight: 900, letterSpacing: 3, textTransform: 'uppercase'}}>{scene.narrative_role ?? 'história'}</div>
+        {isQuote && <div style={{fontFamily: 'Georgia, serif', fontSize: 180, lineHeight: .7, color: scene.accent, marginTop: 68}}>“</div>}
+        <h1 style={{fontFamily: fonts, fontSize: isQuote ? 84 : 91, lineHeight: 1.01, letterSpacing: -4, maxWidth: 900, margin: isQuote ? '-15px 0 0' : '42px 0 0', textShadow: '0 18px 60px rgba(0,0,0,.45)'}}>{scene.title}</h1>
+        <p style={{fontFamily: fonts, fontSize: 35, lineHeight: 1.35, maxWidth: 860, color: palette.muted, marginTop: 28}}>{scene.subtitle}</p>
+      </div>
+      <div style={{position: 'absolute', left: 72, bottom: 420, width: `${Math.max(80, progress * 520)}px`, height: 7, background: scene.accent, borderRadius: 9, boxShadow: `0 0 28px ${scene.accent}88`}} />
+    </AbsoluteFill>
+  );
+};
+
 const KnownScene: React.FC<SceneComponentProps> = (props) => {
   const {scene} = props;
   switch (scene.template) {
     case 'title_card': return <TitleCard {...props} />;
     case 'pan_zoom': return <PanZoom {...props} />;
     case 'callout': return <Callout {...props} />;
+    case 'narrative_hook':
+    case 'location_card':
+    case 'kinetic_quote':
+    case 'evidence_board':
+    case 'split_focus':
+    case 'resolution_card': return <NarrativeScene {...props} />;
   }
 };
 

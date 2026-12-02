@@ -1,0 +1,722 @@
+{
+  "$defs": {
+    "AssetId": {
+      "enum": [
+        "rain_streaks",
+        "window_shadow",
+        "phone_glow",
+        "hallway_lines",
+        "receipt_paper",
+        "clock_face"
+      ],
+      "title": "AssetId",
+      "type": "string"
+    },
+    "CaptionSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "max_characters_per_group": {
+          "maximum": 42,
+          "minimum": 20,
+          "title": "Max Characters Per Group",
+          "type": "integer"
+        },
+        "max_words_per_group": {
+          "maximum": 6,
+          "minimum": 2,
+          "title": "Max Words Per Group",
+          "type": "integer"
+        },
+        "preset": {
+          "const": "karaoke-card-v1",
+          "title": "Preset",
+          "type": "string"
+        }
+      },
+      "required": [
+        "preset",
+        "max_words_per_group",
+        "max_characters_per_group"
+      ],
+      "title": "CaptionSettings",
+      "type": "object"
+    },
+    "ContentType": {
+      "enum": [
+        "narrated_fiction"
+      ],
+      "title": "ContentType",
+      "type": "string"
+    },
+    "CreativeAssetReference": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_id": {
+          "$ref": "#/$defs/AssetId"
+        },
+        "version": {
+          "const": "1.0",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset_id",
+        "version"
+      ],
+      "title": "CreativeAssetReference",
+      "type": "object"
+    },
+    "CreativeProject": {
+      "additionalProperties": false,
+      "properties": {
+        "briefing": {
+          "maxLength": 1200,
+          "minLength": 30,
+          "title": "Briefing",
+          "type": "string"
+        },
+        "content_type": {
+          "$ref": "#/$defs/ContentType"
+        },
+        "desired_duration_seconds": {
+          "maximum": 180,
+          "minimum": 120,
+          "title": "Desired Duration Seconds",
+          "type": "integer"
+        },
+        "full_script": {
+          "maxLength": 12000,
+          "minLength": 500,
+          "title": "Full Script",
+          "type": "string"
+        },
+        "language": {
+          "const": "pt-BR",
+          "title": "Language",
+          "type": "string"
+        },
+        "narrative_style": {
+          "$ref": "#/$defs/NarrativeStyle"
+        },
+        "project_id": {
+          "maxLength": 64,
+          "minLength": 3,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Project Id",
+          "type": "string"
+        },
+        "synopsis": {
+          "maxLength": 800,
+          "minLength": 30,
+          "title": "Synopsis",
+          "type": "string"
+        },
+        "target_audience": {
+          "maxLength": 240,
+          "minLength": 10,
+          "title": "Target Audience",
+          "type": "string"
+        },
+        "theme": {
+          "maxLength": 300,
+          "minLength": 10,
+          "title": "Theme",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 100,
+          "minLength": 3,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project_id",
+        "title",
+        "theme",
+        "briefing",
+        "content_type",
+        "language",
+        "target_audience",
+        "desired_duration_seconds",
+        "narrative_style",
+        "synopsis",
+        "full_script"
+      ],
+      "title": "CreativeProject",
+      "type": "object"
+    },
+    "CreativeProvenance": {
+      "additionalProperties": false,
+      "properties": {
+        "created_date": {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "title": "Created Date",
+          "type": "string"
+        },
+        "originality_declaration": {
+          "const": true,
+          "title": "Originality Declaration",
+          "type": "boolean"
+        },
+        "planner": {
+          "$ref": "#/$defs/PlannerKind"
+        },
+        "planner_version": {
+          "pattern": "^[A-Za-z0-9._-]{1,40}$",
+          "title": "Planner Version",
+          "type": "string"
+        },
+        "prompt_version": {
+          "const": "mvp2a-creative-plan-v1",
+          "title": "Prompt Version",
+          "type": "string"
+        },
+        "source_briefing": {
+          "const": "briefing/mvp2a-first-story.md",
+          "title": "Source Briefing",
+          "type": "string"
+        }
+      },
+      "required": [
+        "planner",
+        "planner_version",
+        "prompt_version",
+        "created_date",
+        "source_briefing",
+        "originality_declaration"
+      ],
+      "title": "CreativeProvenance",
+      "type": "object"
+    },
+    "CreativeScene": {
+      "additionalProperties": false,
+      "properties": {
+        "accent": {
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "title": "Accent",
+          "type": "string"
+        },
+        "assets": {
+          "items": {
+            "$ref": "#/$defs/CreativeAssetReference"
+          },
+          "maxItems": 3,
+          "title": "Assets",
+          "type": "array"
+        },
+        "duration_seconds": {
+          "anyOf": [
+            {
+              "maximum": 30.0,
+              "minimum": 2.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration Seconds"
+        },
+        "motion": {
+          "$ref": "#/$defs/MotionPreset"
+        },
+        "narration": {
+          "maxLength": 700,
+          "minLength": 30,
+          "title": "Narration",
+          "type": "string"
+        },
+        "narration_direction": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NarrationDirection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "narrative_role": {
+          "$ref": "#/$defs/NarrativeRole"
+        },
+        "scene_id": {
+          "pattern": "^scene-[0-9]{2}$",
+          "title": "Scene Id",
+          "type": "string"
+        },
+        "subtitle": {
+          "maxLength": 140,
+          "minLength": 3,
+          "title": "Subtitle",
+          "type": "string"
+        },
+        "template": {
+          "$ref": "#/$defs/CreativeTemplateName"
+        },
+        "title": {
+          "maxLength": 80,
+          "minLength": 3,
+          "title": "Title",
+          "type": "string"
+        },
+        "transition": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TransitionSettings"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "visual_intent": {
+          "maxLength": 240,
+          "minLength": 10,
+          "title": "Visual Intent",
+          "type": "string"
+        },
+        "visual_preset": {
+          "$ref": "#/$defs/CreativeVisualPreset"
+        }
+      },
+      "required": [
+        "scene_id",
+        "narrative_role",
+        "visual_intent",
+        "template",
+        "visual_preset",
+        "motion",
+        "title",
+        "subtitle",
+        "narration",
+        "accent"
+      ],
+      "title": "CreativeScene",
+      "type": "object"
+    },
+    "CreativeTemplateName": {
+      "enum": [
+        "narrative_hook",
+        "location_card",
+        "kinetic_quote",
+        "evidence_board",
+        "split_focus",
+        "resolution_card"
+      ],
+      "title": "CreativeTemplateName",
+      "type": "string"
+    },
+    "CreativeVideoSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "background": {
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "title": "Background",
+          "type": "string"
+        },
+        "default_transition": {
+          "$ref": "#/$defs/TransitionSettings"
+        },
+        "fps": {
+          "const": 30,
+          "title": "Fps",
+          "type": "integer"
+        },
+        "height": {
+          "const": 1920,
+          "title": "Height",
+          "type": "integer"
+        },
+        "narration_direction": {
+          "$ref": "#/$defs/NarrationDirection"
+        },
+        "timing": {
+          "$ref": "#/$defs/TimingSettings"
+        },
+        "timing_strategy": {
+          "const": "audio_first",
+          "title": "Timing Strategy",
+          "type": "string"
+        },
+        "visual_offset_frames": {
+          "const": -4,
+          "title": "Visual Offset Frames",
+          "type": "integer"
+        },
+        "width": {
+          "const": 1080,
+          "title": "Width",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "fps",
+        "background",
+        "timing",
+        "narration_direction",
+        "default_transition",
+        "timing_strategy",
+        "visual_offset_frames"
+      ],
+      "title": "CreativeVideoSettings",
+      "type": "object"
+    },
+    "CreativeVisualPreset": {
+      "enum": [
+        "rainy_night",
+        "warm_apartment",
+        "phone_glow",
+        "paper_trail",
+        "cold_hallway",
+        "dawn_relief"
+      ],
+      "title": "CreativeVisualPreset",
+      "type": "string"
+    },
+    "EasingPreset": {
+      "enum": [
+        "linear",
+        "ease_in",
+        "ease_out",
+        "ease_in_out"
+      ],
+      "title": "EasingPreset",
+      "type": "string"
+    },
+    "EmphasisLevel": {
+      "enum": [
+        "mild",
+        "strong"
+      ],
+      "title": "EmphasisLevel",
+      "type": "string"
+    },
+    "EmphasisSpan": {
+      "additionalProperties": false,
+      "properties": {
+        "end_word_index": {
+          "minimum": 0,
+          "title": "End Word Index",
+          "type": "integer"
+        },
+        "level": {
+          "$ref": "#/$defs/EmphasisLevel"
+        },
+        "start_word_index": {
+          "minimum": 0,
+          "title": "Start Word Index",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start_word_index",
+        "end_word_index",
+        "level"
+      ],
+      "title": "EmphasisSpan",
+      "type": "object"
+    },
+    "KokoroVoiceSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "language": {
+          "const": "pt-BR",
+          "title": "Language",
+          "type": "string"
+        },
+        "preset": {
+          "enum": [
+            "pf_dora",
+            "pm_alex",
+            "pm_santa"
+          ],
+          "title": "Preset",
+          "type": "string"
+        },
+        "provider": {
+          "const": "kokoro-onnx",
+          "title": "Provider",
+          "type": "string"
+        },
+        "speed": {
+          "maximum": 2.0,
+          "minimum": 0.5,
+          "title": "Speed",
+          "type": "number"
+        }
+      },
+      "required": [
+        "provider",
+        "language",
+        "preset",
+        "speed"
+      ],
+      "title": "KokoroVoiceSettings",
+      "type": "object"
+    },
+    "MotionPreset": {
+      "enum": [
+        "slow_push",
+        "drift_left",
+        "drift_right",
+        "pulse_focus",
+        "reveal_up",
+        "settle"
+      ],
+      "title": "MotionPreset",
+      "type": "string"
+    },
+    "NarrationDirection": {
+      "additionalProperties": false,
+      "properties": {
+        "desired_speed": {
+          "anyOf": [
+            {
+              "maximum": 2.0,
+              "minimum": 0.5,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Desired Speed"
+        },
+        "emphases": {
+          "items": {
+            "$ref": "#/$defs/EmphasisSpan"
+          },
+          "maxItems": 8,
+          "title": "Emphases",
+          "type": "array"
+        },
+        "intensity": {
+          "default": 0.5,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Intensity",
+          "type": "number"
+        },
+        "intent": {
+          "$ref": "#/$defs/NarrativeIntent",
+          "default": "neutral"
+        },
+        "pause_after_seconds": {
+          "default": 0.0,
+          "maximum": 5.0,
+          "minimum": 0.0,
+          "title": "Pause After Seconds",
+          "type": "number"
+        },
+        "pause_before_seconds": {
+          "default": 0.0,
+          "maximum": 3.0,
+          "minimum": 0.0,
+          "title": "Pause Before Seconds",
+          "type": "number"
+        },
+        "profile": {
+          "$ref": "#/$defs/NarrationProfile"
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "title": "NarrationDirection",
+      "type": "object"
+    },
+    "NarrationProfile": {
+      "enum": [
+        "conversational",
+        "documentary",
+        "educational",
+        "suspense",
+        "energetic"
+      ],
+      "title": "NarrationProfile",
+      "type": "string"
+    },
+    "NarrativeIntent": {
+      "enum": [
+        "neutral",
+        "warm",
+        "authoritative",
+        "curious",
+        "tense",
+        "excited",
+        "reflective"
+      ],
+      "title": "NarrativeIntent",
+      "type": "string"
+    },
+    "NarrativeRole": {
+      "enum": [
+        "hook",
+        "setup",
+        "conflict",
+        "escalation",
+        "clue",
+        "twist",
+        "resolution",
+        "aftermath"
+      ],
+      "title": "NarrativeRole",
+      "type": "string"
+    },
+    "NarrativeStyle": {
+      "enum": [
+        "everyday_mystery",
+        "suspense",
+        "drama"
+      ],
+      "title": "NarrativeStyle",
+      "type": "string"
+    },
+    "PlannerKind": {
+      "enum": [
+        "manual_assisted",
+        "chatgpt",
+        "gemini",
+        "antigravity"
+      ],
+      "title": "PlannerKind",
+      "type": "string"
+    },
+    "TimingMode": {
+      "enum": [
+        "automatic",
+        "manual",
+        "narrative"
+      ],
+      "title": "TimingMode",
+      "type": "string"
+    },
+    "TimingSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "leading_safety_seconds": {
+          "default": 0.18,
+          "maximum": 1.0,
+          "minimum": 0.1,
+          "title": "Leading Safety Seconds",
+          "type": "number"
+        },
+        "max_scene_duration_seconds": {
+          "default": 15.0,
+          "maximum": 30.0,
+          "minimum": 4.0,
+          "title": "Max Scene Duration Seconds",
+          "type": "number"
+        },
+        "min_scene_duration_seconds": {
+          "default": 3.0,
+          "maximum": 15.0,
+          "minimum": 2.0,
+          "title": "Min Scene Duration Seconds",
+          "type": "number"
+        },
+        "mode": {
+          "$ref": "#/$defs/TimingMode"
+        },
+        "trailing_safety_seconds": {
+          "default": 0.3,
+          "maximum": 2.0,
+          "minimum": 0.15,
+          "title": "Trailing Safety Seconds",
+          "type": "number"
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "title": "TimingSettings",
+      "type": "object"
+    },
+    "TransitionSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "duration_seconds": {
+          "maximum": 2.0,
+          "minimum": 0.0,
+          "title": "Duration Seconds",
+          "type": "number"
+        },
+        "easing": {
+          "$ref": "#/$defs/EasingPreset"
+        },
+        "type": {
+          "$ref": "#/$defs/TransitionType"
+        }
+      },
+      "required": [
+        "type",
+        "duration_seconds",
+        "easing"
+      ],
+      "title": "TransitionSettings",
+      "type": "object"
+    },
+    "TransitionType": {
+      "enum": [
+        "cut",
+        "fade",
+        "slide",
+        "zoom",
+        "crossfade"
+      ],
+      "title": "TransitionType",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "captions": {
+      "$ref": "#/$defs/CaptionSettings"
+    },
+    "metadata": {
+      "$ref": "#/$defs/CreativeProvenance"
+    },
+    "project": {
+      "$ref": "#/$defs/CreativeProject"
+    },
+    "scenes": {
+      "items": {
+        "$ref": "#/$defs/CreativeScene"
+      },
+      "maxItems": 24,
+      "minItems": 10,
+      "title": "Scenes",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "2.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "video": {
+      "$ref": "#/$defs/CreativeVideoSettings"
+    },
+    "voice": {
+      "$ref": "#/$defs/KokoroVoiceSettings"
+    }
+  },
+  "required": [
+    "schema_version",
+    "project",
+    "video",
+    "voice",
+    "captions",
+    "scenes",
+    "metadata"
+  ],
+  "title": "CreativePlan",
+  "type": "object"
+}

@@ -10,7 +10,7 @@ from video_factory.audio import compose_timeline_audio
 from video_factory.models import P1BSceneSpec
 from video_factory.narration import resolve_kokoro_direction
 from video_factory.providers.tts_espeak import EspeakNgTTS
-from video_factory.providers.tts_kokoro import KokoroOnnxTTS
+from video_factory.providers.tts_kokoro import KokoroOnnxTTS, _load_deterministic_kokoro
 from video_factory.timing import resolve_timeline
 
 
@@ -122,6 +122,20 @@ def test_kokoro_applies_only_declared_speed_capability() -> None:
     assert KokoroOnnxTTS.capabilities.speed is True
     assert EspeakNgTTS.capabilities.speed is True
     assert EspeakNgTTS.capabilities.emphasis is False
+
+
+def test_kokoro_adapter_pins_deterministic_cpu_execution() -> None:
+    source = inspect.getsource(_load_deterministic_kokoro)
+    assert "ort.set_seed(0)" in source
+    assert "ORT_SEQUENTIAL" in source
+    assert 'session.use_deterministic_compute", "1"' in source
+    assert "intra_op_num_threads = 1" in source
+    assert "inter_op_num_threads = 1" in source
+    assert 'providers=["CPUExecutionProvider"]' in source
+    assert (
+        KokoroOnnxTTS.p1b_version
+        == "0.6.1-provider-p1b-v4-location-independent"
+    )
 
 
 def test_audio_compositor_preserves_impulses_after_configured_margin(

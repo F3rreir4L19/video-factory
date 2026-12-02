@@ -3,7 +3,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class StrictModel(BaseModel):
@@ -20,6 +20,88 @@ class VisualPreset(StrEnum):
     MIDNIGHT_CYAN = "midnight_cyan"
     PAPER_MAP = "paper_map"
     SIGNAL_VIOLET = "signal_violet"
+
+
+class CreativeTemplateName(StrEnum):
+    NARRATIVE_HOOK = "narrative_hook"
+    LOCATION_CARD = "location_card"
+    KINETIC_QUOTE = "kinetic_quote"
+    EVIDENCE_BOARD = "evidence_board"
+    SPLIT_FOCUS = "split_focus"
+    RESOLUTION_CARD = "resolution_card"
+
+
+class CreativeVisualPreset(StrEnum):
+    RAINY_NIGHT = "rainy_night"
+    WARM_APARTMENT = "warm_apartment"
+    PHONE_GLOW = "phone_glow"
+    PAPER_TRAIL = "paper_trail"
+    COLD_HALLWAY = "cold_hallway"
+    DAWN_RELIEF = "dawn_relief"
+
+
+class MotionPreset(StrEnum):
+    SLOW_PUSH = "slow_push"
+    DRIFT_LEFT = "drift_left"
+    DRIFT_RIGHT = "drift_right"
+    PULSE_FOCUS = "pulse_focus"
+    REVEAL_UP = "reveal_up"
+    SETTLE = "settle"
+
+
+class AssetId(StrEnum):
+    RAIN_STREAKS = "rain_streaks"
+    WINDOW_SHADOW = "window_shadow"
+    PHONE_GLOW = "phone_glow"
+    HALLWAY_LINES = "hallway_lines"
+    RECEIPT_PAPER = "receipt_paper"
+    CLOCK_FACE = "clock_face"
+
+
+class ContentType(StrEnum):
+    NARRATED_FICTION = "narrated_fiction"
+
+
+class NarrativeStyle(StrEnum):
+    EVERYDAY_MYSTERY = "everyday_mystery"
+    SUSPENSE = "suspense"
+    DRAMA = "drama"
+
+
+class NarrativeRole(StrEnum):
+    HOOK = "hook"
+    SETUP = "setup"
+    CONFLICT = "conflict"
+    ESCALATION = "escalation"
+    CLUE = "clue"
+    TWIST = "twist"
+    RESOLUTION = "resolution"
+    AFTERMATH = "aftermath"
+
+
+class PlannerKind(StrEnum):
+    MANUAL_ASSISTED = "manual_assisted"
+    CHATGPT = "chatgpt"
+    GEMINI = "gemini"
+    ANTIGRAVITY = "antigravity"
+
+
+def _reject_executable_or_remote_text(value: str) -> str:
+    lowered = value.casefold()
+    forbidden = (
+        "http://",
+        "https://",
+        "file://",
+        "data:",
+        "javascript:",
+        "<script",
+        "__import__",
+        "subprocess.",
+        "os.system",
+    )
+    if any(token in lowered for token in forbidden):
+        raise ValueError("remote references and executable payloads are forbidden")
+    return value
 
 
 class NarrationProfile(StrEnum):
@@ -295,4 +377,161 @@ class P1CExperimentSpec(StrictModel):
         if {item.strategy for item in self.timing_variants} != set(P1CTimingStrategy):
             raise ValueError("P1-C requires baseline, visual_first, and audio_first")
         return self
+
+
+class CreativeProject(StrictModel):
+    project_id: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", min_length=3, max_length=64)
+    title: str = Field(min_length=3, max_length=100)
+    theme: str = Field(min_length=10, max_length=300)
+    briefing: str = Field(min_length=30, max_length=1200)
+    content_type: ContentType = Field(strict=False)
+    language: Literal["pt-BR"]
+    target_audience: str = Field(min_length=10, max_length=240)
+    desired_duration_seconds: int = Field(ge=120, le=180)
+    narrative_style: NarrativeStyle = Field(strict=False)
+    synopsis: str = Field(min_length=30, max_length=800)
+    full_script: str = Field(min_length=500, max_length=12000)
+
+    _safe_text = field_validator(
+        "title", "theme", "briefing", "target_audience", "synopsis", "full_script"
+    )(_reject_executable_or_remote_text)
+
+
+class CreativeVideoSettings(StrictModel):
+    width: Literal[1080]
+    height: Literal[1920]
+    fps: Literal[30]
+    background: str = Field(pattern=r"^#[0-9A-Fa-f]{6}$")
+    timing: TimingSettings
+    narration_direction: NarrationDirection
+    default_transition: TransitionSettings
+    timing_strategy: Literal["audio_first"]
+    visual_offset_frames: Literal[-4]
+
+
+class CreativeAssetReference(StrictModel):
+    asset_id: AssetId = Field(strict=False)
+    version: Literal["1.0"]
+
+
+class AssetCatalogEntry(StrictModel):
+    asset_id: AssetId = Field(strict=False)
+    category: Literal["procedural_overlay", "procedural_object", "procedural_environment"]
+    version: Literal["1.0"]
+    origin: Literal["project-authored"]
+    license: Literal["MIT"]
+    renderer: Literal["remotion-4.0.548"]
+
+
+class AssetCatalog(StrictModel):
+    schema_version: Literal["1.0"]
+    catalog_version: Literal["mvp2a-visual-library-v1"]
+    assets: list[AssetCatalogEntry] = Field(min_length=6, max_length=6)
+
+    @model_validator(mode="after")
+    def require_complete_unique_catalog(self) -> "AssetCatalog":
+        ids = [item.asset_id for item in self.assets]
+        if len(ids) != len(set(ids)) or set(ids) != set(AssetId):
+            raise ValueError("asset catalog must contain every allowlisted asset exactly once")
+        return self
+
+
+class CreativeScene(StrictModel):
+    scene_id: str = Field(pattern=r"^scene-[0-9]{2}$")
+    narrative_role: NarrativeRole = Field(strict=False)
+    visual_intent: str = Field(min_length=10, max_length=240)
+    template: CreativeTemplateName = Field(strict=False)
+    visual_preset: CreativeVisualPreset = Field(strict=False)
+    motion: MotionPreset = Field(strict=False)
+    assets: list[CreativeAssetReference] = Field(default_factory=list, max_length=3)
+    duration_seconds: float | None = Field(default=None, ge=2.0, le=30.0)
+    title: str = Field(min_length=3, max_length=80)
+    subtitle: str = Field(min_length=3, max_length=140)
+    narration: str = Field(min_length=30, max_length=700)
+    accent: str = Field(pattern=r"^#[0-9A-Fa-f]{6}$")
+    narration_direction: NarrationDirection | None = None
+    transition: TransitionSettings | None = None
+
+    _safe_text = field_validator("visual_intent", "title", "subtitle", "narration")(
+        _reject_executable_or_remote_text
+    )
+
+    @model_validator(mode="after")
+    def require_narrative_template(self) -> "CreativeScene":
+        allowed = {
+            CreativeTemplateName.NARRATIVE_HOOK,
+            CreativeTemplateName.LOCATION_CARD,
+            CreativeTemplateName.KINETIC_QUOTE,
+            CreativeTemplateName.EVIDENCE_BOARD,
+            CreativeTemplateName.SPLIT_FOCUS,
+            CreativeTemplateName.RESOLUTION_CARD,
+        }
+        if self.template not in allowed:
+            raise ValueError("MVP2-A accepts only narrative template presets")
+        return self
+
+
+class CreativeProvenance(StrictModel):
+    planner: PlannerKind = Field(strict=False)
+    planner_version: str = Field(pattern=r"^[A-Za-z0-9._-]{1,40}$")
+    prompt_version: Literal["mvp2a-creative-plan-v1"]
+    created_date: str = Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+    source_briefing: Literal["briefing/mvp2a-first-story.md"]
+    originality_declaration: Literal[True]
+
+
+class CreativePlan(StrictModel):
+    schema_version: Literal["2.0"]
+    project: CreativeProject
+    video: CreativeVideoSettings
+    voice: KokoroVoiceSettings
+    captions: CaptionSettings
+    scenes: list[CreativeScene] = Field(min_length=10, max_length=24)
+    metadata: CreativeProvenance
+
+    @model_validator(mode="after")
+    def require_complete_safe_story(self) -> "CreativePlan":
+        scene_ids = [scene.scene_id for scene in self.scenes]
+        expected_ids = [f"scene-{index:02d}" for index in range(1, len(self.scenes) + 1)]
+        if scene_ids != expected_ids:
+            raise ValueError("scene_id values must be unique, contiguous, and ordered")
+        roles = {scene.narrative_role for scene in self.scenes}
+        required_roles = {
+            NarrativeRole.HOOK,
+            NarrativeRole.CONFLICT,
+            NarrativeRole.TWIST,
+            NarrativeRole.RESOLUTION,
+        }
+        if not required_roles.issubset(roles):
+            raise ValueError("story requires hook, conflict, twist, and resolution")
+        script = "\n\n".join(scene.narration for scene in self.scenes)
+        if self.project.full_script != script:
+            raise ValueError("full_script must exactly equal narration segments joined by blank lines")
+        if self.video.timing.mode == TimingMode.MANUAL:
+            if any(scene.duration_seconds is None for scene in self.scenes):
+                raise ValueError("manual timing requires duration_seconds for every scene")
+        elif any(scene.duration_seconds is not None for scene in self.scenes):
+            raise ValueError("duration_seconds is only accepted in manual timing mode")
+        for scene in self.scenes:
+            direction = scene.narration_direction or self.video.narration_direction
+            word_count = len(scene.narration.split())
+            previous_end = -1
+            for emphasis in sorted(direction.emphases, key=lambda item: item.start_word_index):
+                if emphasis.end_word_index >= word_count:
+                    raise ValueError("Emphasis range exceeds narration word count")
+                if emphasis.start_word_index <= previous_end:
+                    raise ValueError("Emphasis ranges must not overlap")
+                previous_end = emphasis.end_word_index
+        return self
+
+
+class ProductionApproval(StrictModel):
+    schema_version: Literal["1.0"]
+    project_id: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+    plan_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    decision: Literal["APPROVED"]
+    approval_scope: Literal["technical_candidate_render"]
+    approved_by: str = Field(pattern=r"^[A-Za-z0-9_. -]{3,80}$")
+    approved_date: str = Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+    human_quality_review: Literal["NOT_DONE"]
 

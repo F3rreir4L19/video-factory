@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 from copy import deepcopy
 
-from .models import EasingPreset, P1BSceneSpec, TimingMode, TransitionType
+from .models import CreativePlan, EasingPreset, P1BSceneSpec, TimingMode, TransitionType
 from .narration import PROFILE_NARRATIVE_PAUSES
 
 
@@ -22,7 +22,7 @@ def _seconds(frames: int, fps: int) -> float:
     return round(frames / fps, 6)
 
 
-def resolve_timeline(spec: P1BSceneSpec, timing_payload: dict) -> dict:
+def resolve_timeline(spec: P1BSceneSpec | CreativePlan, timing_payload: dict) -> dict:
     fps = spec.video.fps
     policy = spec.video.timing
     sources = timing_payload.get("scenes", [])

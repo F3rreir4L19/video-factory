@@ -5,7 +5,7 @@ import math
 import unicodedata
 from pathlib import Path
 
-from video_factory.models import P1ASceneSpec, P1BSceneSpec
+from video_factory.models import CreativePlan, P1ASceneSpec, P1BSceneSpec
 
 
 def _atomic_text(path: Path, value: str) -> None:
@@ -309,7 +309,7 @@ class P1BKokoroDurationAlignment:
 
     def align(
         self,
-        spec: P1BSceneSpec,
+        spec: P1BSceneSpec | CreativePlan,
         timing_input: Path,
         timeline_input: Path,
         words_output: Path,

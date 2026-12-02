@@ -10,13 +10,39 @@ from dataclasses import asdict
 from pathlib import Path
 
 from video_factory.hashing import sha256_file
-from video_factory.models import P1ASceneSpec, P1BSceneSpec
+from video_factory.models import CreativePlan, P1ASceneSpec, P1BSceneSpec
 from video_factory.narration import KOKORO_CAPABILITIES, resolve_kokoro_direction
 from video_factory.subprocesses import run_command
 
 
 KOKORO_MODEL_SHA256 = "beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a"
 KOKORO_VOICES_SHA256 = "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"
+
+
+def _load_deterministic_kokoro(model: Path, voices: Path):
+    import onnxruntime as ort
+    from kokoro_onnx import Kokoro
+
+    ort.set_seed(0)
+    options = ort.SessionOptions()
+    options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+    options.intra_op_num_threads = 1
+    options.inter_op_num_threads = 1
+    options.add_session_config_entry("session.use_deterministic_compute", "1")
+    session = ort.InferenceSession(
+        str(model),
+        sess_options=options,
+        providers=["CPUExecutionProvider"],
+    )
+    kokoro = Kokoro.__new__(Kokoro)
+    kokoro._setup(
+        session=session,
+        model_path=str(model),
+        voices_path=str(voices),
+        espeak_config=None,
+        vocab_config=None,
+    )
+    return kokoro
 
 
 def _atomic_json(path: Path, value: object) -> None:
@@ -32,7 +58,7 @@ def _atomic_json(path: Path, value: object) -> None:
 class KokoroOnnxTTS:
     name = "kokoro-onnx"
     version = "0.6.1-provider-v2"
-    p1b_version = "0.6.1-provider-p1b-v1"
+    p1b_version = "0.6.1-provider-p1b-v4-location-independent"
     capabilities = KOKORO_CAPABILITIES
     loudness_filter = "loudnorm=I=-20:LRA=7:TP=-2"
 
@@ -65,7 +91,6 @@ class KokoroOnnxTTS:
     ) -> dict:
         try:
             import soundfile as sf
-            from kokoro_onnx import Kokoro
         except ImportError as error:
             raise RuntimeError(
                 "Kokoro dependencies are not installed; run "
@@ -74,7 +99,7 @@ class KokoroOnnxTTS:
 
         started = time.monotonic()
         load_started = time.monotonic()
-        kokoro = Kokoro(str(self.model), str(self.voices))
+        kokoro = _load_deterministic_kokoro(self.model, self.voices)
         model_load_seconds = time.monotonic() - load_started
         if not kokoro.has_timings:
             raise RuntimeError("The configured Kokoro export has no duration output")
@@ -213,7 +238,7 @@ class KokoroOnnxTTS:
 
     def synthesize_p1b(
         self,
-        spec: P1BSceneSpec,
+        spec: P1BSceneSpec | CreativePlan,
         scenes_dir: Path,
         timing_output: Path,
         direction_output: Path,
@@ -221,7 +246,6 @@ class KokoroOnnxTTS:
         try:
             import numpy as np
             import soundfile as sf
-            from kokoro_onnx import Kokoro
         except ImportError as error:
             raise RuntimeError(
                 "Kokoro dependencies are not installed; run "
@@ -230,7 +254,7 @@ class KokoroOnnxTTS:
 
         started = time.monotonic()
         load_started = time.monotonic()
-        kokoro = Kokoro(str(self.model), str(self.voices))
+        kokoro = _load_deterministic_kokoro(self.model, self.voices)
         model_load_seconds = time.monotonic() - load_started
         if not kokoro.has_timings:
             raise RuntimeError("The configured Kokoro export has no duration output")
@@ -238,6 +262,7 @@ class KokoroOnnxTTS:
         scenes_dir.mkdir(parents=True, exist_ok=True)
         timing_scenes: list[dict] = []
         directions: list[dict] = []
+        inference_metrics: list[dict] = []
         for index, scene in enumerate(spec.scenes):
             direction = scene.narration_direction or spec.video.narration_direction
             resolved = resolve_kokoro_direction(direction, spec.voice.speed)
@@ -280,11 +305,9 @@ class KokoroOnnxTTS:
                 {
                     "scene_index": index,
                     "text": scene.narration,
-                    "raw_audio": str(scene_path),
+                    "raw_audio": scene_path.name,
                     "raw_audio_sha256": sha256_file(scene_path),
                     "raw_duration_seconds": round(raw_duration, 6),
-                    "inference_seconds": round(inference_seconds, 6),
-                    "rtf": round(inference_seconds / raw_duration, 6),
                     "sample_rate": sample_rate,
                     "first_active_seconds": round(first_active / sample_rate, 6),
                     "last_active_seconds": round(last_active / sample_rate, 6),
@@ -295,6 +318,13 @@ class KokoroOnnxTTS:
                         for token, group_count in zip(source_tokens, token_group_counts)
                     ],
                     "phoneme_timings": [asdict(timing) for timing in timings],
+                }
+            )
+            inference_metrics.append(
+                {
+                    "scene_index": index,
+                    "inference_seconds": round(inference_seconds, 6),
+                    "rtf": round(inference_seconds / raw_duration, 6),
                 }
             )
             directions.append({"scene_index": index, **resolved})
@@ -332,4 +362,9 @@ class KokoroOnnxTTS:
             "elapsed_seconds_provider": round(time.monotonic() - started, 6),
             "capabilities": self.capabilities.as_dict(),
             "no_trimming": True,
+            "deterministic_compute": True,
+            "execution_provider": "CPUExecutionProvider",
+            "intra_op_num_threads": 1,
+            "inter_op_num_threads": 1,
+            "scene_inference_metrics": inference_metrics,
         }

@@ -44,5 +44,9 @@ P1-B não adiciona dependência. As transições usam `Sequence`, `interpolate`,
 
 P1-C também não adiciona dependência, modelo, voz remota ou asset. Reutiliza Kokoro/Remotion/FFmpeg já registrados e os três embeddings locais `pf_dora`, `pm_alex` e `pm_santa` do mesmo pacote de vozes.
 
+MVP2-A não adiciona dependência, modelo ou mídia externa. Os seis assets do catálogo são formas CSS/SVG procedurais criadas neste repositório e cobertas pela licença MIT do projeto. O vídeo usa apenas roteiro original, fontes genéricas do host e a toolchain já registrada. O catálogo fixa `origin=project-authored`, `license=MIT` e `renderer=remotion-4.0.548`; referências remotas e paths de asset não fazem parte do contrato.
+
+O adapter MVP2-A configura o ONNX Runtime 1.32.0 já registrado para CPU sequencial/determinística e um thread. Isso muda a configuração do provider, não adiciona pacote, modelo, codec ou licença.
+
 Auditoria final do runtime vencedor: `npm audit --omit=dev` reportou 0 vulnerabilidades e `pip check` reportou dependências consistentes. O experimento Motion Canvas reportou 4 vulnerabilidades (1 high, 3 moderate) na árvore Vite 5 exigida pelo peer de 3.17.2, sem correção automática compatível; ele não integra o runtime escolhido.
 

@@ -3,11 +3,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Protocol
 
-from video_factory.models import P1ASceneSpec, P1BSceneSpec, SceneSpec
+from video_factory.models import CreativePlan, P1ASceneSpec, P1BSceneSpec, SceneSpec
 from video_factory.narration import TTSCapabilities
 
 
-AnySceneSpec = SceneSpec | P1ASceneSpec | P1BSceneSpec
+AnySceneSpec = SceneSpec | P1ASceneSpec | P1BSceneSpec | CreativePlan
 
 
 class TTSProvider(Protocol):
