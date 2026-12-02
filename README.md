@@ -124,5 +124,5 @@ A interface desta execução não forneceu escuta humana independente. Naturalid
 
 O diagnóstico P1-B não encontrou perda temporal introduzida por Kokoro→FFmpeg→Remotion→mux: os onsets do P1-A permaneceram no mesmo ponto e os relatórios P1-B confirmam os primeiros/últimos samples ativos em todas as etapas. Isso não prova que o ataque sintetizado soe natural; a percepção de fonema fraco permanece **NOT_DONE** e deve ser avaliada com `docs/qa/P1B-REVIEW.md`.
 
-MVP2-A foi autorizado e implementado. Não avançar para MVP2-B sem novo aceite explícito.
+MVP2-A foi autorizado e implementado. MVP2-B foi autorizado em 2026-12-02: ver docs/mvp2b/SPEC.md e docs/mvp2b/GOAL.md; a revisão humana do MVP2-A ainda está pendente. MVP2-C/D/E seguem sem autorização.
 
