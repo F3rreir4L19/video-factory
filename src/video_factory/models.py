@@ -79,11 +79,25 @@ class NarrativeRole(StrEnum):
     AFTERMATH = "aftermath"
 
 
+REQUIRED_NARRATIVE_ROLES = frozenset(
+    {
+        NarrativeRole.HOOK,
+        NarrativeRole.CONFLICT,
+        NarrativeRole.TWIST,
+        NarrativeRole.RESOLUTION,
+    }
+)
+
+
 class PlannerKind(StrEnum):
     MANUAL_ASSISTED = "manual_assisted"
     CHATGPT = "chatgpt"
     GEMINI = "gemini"
     ANTIGRAVITY = "antigravity"
+    # MVP2-B: any OpenAI-compatible chat endpoint reached by the optional adapter.
+    # Deliberately NOT mapped onto chatgpt/gemini/antigravity: those values mean a
+    # human pasted a prompt into that product, not that an API adapter ran.
+    OPENAI_COMPATIBLE = "openai_compatible"
 
 
 def _reject_executable_or_remote_text(value: str) -> str:
@@ -474,9 +488,13 @@ class CreativeScene(StrictModel):
 class CreativeProvenance(StrictModel):
     planner: PlannerKind = Field(strict=False)
     planner_version: str = Field(pattern=r"^[A-Za-z0-9._-]{1,40}$")
-    prompt_version: Literal["mvp2a-creative-plan-v1"]
+    prompt_version: Literal["mvp2a-creative-plan-v1", "mvp2b-creative-plan-v1"]
     created_date: str = Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
-    source_briefing: Literal["briefing/mvp2a-first-story.md"]
+    # Either the legacy MVP2-A literal or an opaque content hash of the briefing.
+    # Never a free path: nothing reads this value back from disk.
+    source_briefing: str = Field(
+        pattern=r"^(?:briefing/mvp2a-first-story\.md|sha256:[0-9a-f]{64})$"
+    )
     originality_declaration: Literal[True]
 
 
@@ -496,13 +514,7 @@ class CreativePlan(StrictModel):
         if scene_ids != expected_ids:
             raise ValueError("scene_id values must be unique, contiguous, and ordered")
         roles = {scene.narrative_role for scene in self.scenes}
-        required_roles = {
-            NarrativeRole.HOOK,
-            NarrativeRole.CONFLICT,
-            NarrativeRole.TWIST,
-            NarrativeRole.RESOLUTION,
-        }
-        if not required_roles.issubset(roles):
+        if not REQUIRED_NARRATIVE_ROLES.issubset(roles):
             raise ValueError("story requires hook, conflict, twist, and resolution")
         script = "\n\n".join(scene.narration for scene in self.scenes)
         if self.project.full_script != script:

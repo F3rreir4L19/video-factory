@@ -12,3 +12,9 @@ experiments/**/output/
 experiments/**/dist/
 experiments/remotion-smoke/*.mp4
 
+
+# MVP2-B: local planner credentials/config must never be committed
+.env
+.env.*
+*.local.env
+planner.local.json

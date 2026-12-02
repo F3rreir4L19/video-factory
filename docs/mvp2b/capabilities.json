@@ -1,0 +1,327 @@
+{
+  "assets": {
+    "catalog_sha256": "2f7d6144a78e05eca56ddfc1a19ba373f3ac1159434779011d7e2c9c8e817b80",
+    "catalog_version": "mvp2a-visual-library-v1",
+    "items": [
+      {
+        "asset_id": "clock_face",
+        "category": "procedural_object",
+        "license": "MIT",
+        "origin": "project-authored",
+        "renderer": "remotion-4.0.548",
+        "version": "1.0"
+      },
+      {
+        "asset_id": "hallway_lines",
+        "category": "procedural_environment",
+        "license": "MIT",
+        "origin": "project-authored",
+        "renderer": "remotion-4.0.548",
+        "version": "1.0"
+      },
+      {
+        "asset_id": "phone_glow",
+        "category": "procedural_object",
+        "license": "MIT",
+        "origin": "project-authored",
+        "renderer": "remotion-4.0.548",
+        "version": "1.0"
+      },
+      {
+        "asset_id": "rain_streaks",
+        "category": "procedural_overlay",
+        "license": "MIT",
+        "origin": "project-authored",
+        "renderer": "remotion-4.0.548",
+        "version": "1.0"
+      },
+      {
+        "asset_id": "receipt_paper",
+        "category": "procedural_object",
+        "license": "MIT",
+        "origin": "project-authored",
+        "renderer": "remotion-4.0.548",
+        "version": "1.0"
+      },
+      {
+        "asset_id": "window_shadow",
+        "category": "procedural_overlay",
+        "license": "MIT",
+        "origin": "project-authored",
+        "renderer": "remotion-4.0.548",
+        "version": "1.0"
+      }
+    ]
+  },
+  "capabilities_schema_version": "1.0",
+  "capabilities_sha256": "74c02977b3ed25f092121a0ee78d159eabf10a5d2469f63ef1df43956d74d680",
+  "captions": {
+    "max_characters_per_group": {
+      "maximum": 42,
+      "minimum": 20
+    },
+    "max_words_per_group": {
+      "maximum": 6,
+      "minimum": 2
+    },
+    "presets": [
+      "karaoke-card-v1"
+    ]
+  },
+  "creative_plan": {
+    "json_schema_sha256": "f6f3b31356b025aeeca8e7df0b438cd7cecd278896580534dc22c98775b2177f",
+    "planner_prompt_version": "mvp2b-creative-plan-v1",
+    "schema_version": "2.0"
+  },
+  "known_limitations": [
+    "desired_duration_seconds is bounded to 120-180 and the render step enforces the real audio duration in the same range",
+    "emphasis/profile/intensity/intent are validated but not applied by the current Kokoro engine (speed only)",
+    "human review of voice, narrative, pacing and visuals is NOT_DONE for any generated plan"
+  ],
+  "narration": {
+    "emphasis_levels": [
+      "mild",
+      "strong"
+    ],
+    "intents": [
+      "neutral",
+      "warm",
+      "authoritative",
+      "curious",
+      "tense",
+      "excited",
+      "reflective"
+    ],
+    "profile_speed_multipliers": {
+      "conversational": 1.0,
+      "documentary": 0.94,
+      "educational": 0.92,
+      "energetic": 1.08,
+      "suspense": 0.88
+    },
+    "profiles": [
+      "conversational",
+      "documentary",
+      "educational",
+      "suspense",
+      "energetic"
+    ],
+    "tts_accepted_but_not_applied": [
+      "emphasis",
+      "intensity",
+      "intent",
+      "internal_pauses",
+      "profile"
+    ],
+    "tts_applied_controls": [
+      "speed"
+    ]
+  },
+  "project": {
+    "content_types": [
+      "narrated_fiction"
+    ],
+    "desired_duration_seconds": {
+      "maximum": 180,
+      "minimum": 120
+    },
+    "language": [
+      "pt-BR"
+    ],
+    "limits": {
+      "briefing": {
+        "maxLength": 1200,
+        "minLength": 30
+      },
+      "full_script": {
+        "maxLength": 12000,
+        "minLength": 500
+      },
+      "synopsis": {
+        "maxLength": 800,
+        "minLength": 30
+      },
+      "target_audience": {
+        "maxLength": 240,
+        "minLength": 10
+      },
+      "theme": {
+        "maxLength": 300,
+        "minLength": 10
+      },
+      "title": {
+        "maxLength": 100,
+        "minLength": 3
+      }
+    },
+    "narrative_styles": [
+      "everyday_mystery",
+      "suspense",
+      "drama"
+    ],
+    "project_id_pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+    "scene_count": {
+      "maxItems": 24,
+      "minItems": 10
+    }
+  },
+  "provenance": {
+    "originality_declaration": "must be true",
+    "planner_kinds": [
+      "manual_assisted",
+      "chatgpt",
+      "gemini",
+      "antigravity",
+      "openai_compatible"
+    ],
+    "prompt_versions": [
+      "mvp2a-creative-plan-v1",
+      "mvp2b-creative-plan-v1"
+    ],
+    "source_briefing_pattern": "^(?:briefing/mvp2a-first-story\\.md|sha256:[0-9a-f]{64})$"
+  },
+  "rejected_by_design": [
+    "extra fields (extra=forbid)",
+    "remote references (http://, https://, file://, data:, javascript:) in text fields",
+    "executable payload markers in text fields",
+    "asset ids/versions absent from the catalog",
+    "components, paths, shell or code of any kind"
+  ],
+  "scenes": {
+    "duration_seconds": {},
+    "limits": {
+      "accent": {
+        "pattern": "^#[0-9A-Fa-f]{6}$"
+      },
+      "narration": {
+        "maxLength": 700,
+        "minLength": 30
+      },
+      "subtitle": {
+        "maxLength": 140,
+        "minLength": 3
+      },
+      "title": {
+        "maxLength": 80,
+        "minLength": 3
+      },
+      "visual_intent": {
+        "maxLength": 240,
+        "minLength": 10
+      }
+    },
+    "max_assets_per_scene": 3,
+    "motions": [
+      "slow_push",
+      "drift_left",
+      "drift_right",
+      "pulse_focus",
+      "reveal_up",
+      "settle"
+    ],
+    "narrative_roles": [
+      "hook",
+      "setup",
+      "conflict",
+      "escalation",
+      "clue",
+      "twist",
+      "resolution",
+      "aftermath"
+    ],
+    "required_narrative_roles": [
+      "conflict",
+      "hook",
+      "resolution",
+      "twist"
+    ],
+    "scene_id_pattern": "^scene-[0-9]{2}$",
+    "templates": [
+      "narrative_hook",
+      "location_card",
+      "kinetic_quote",
+      "evidence_board",
+      "split_focus",
+      "resolution_card"
+    ],
+    "visual_presets": [
+      "rainy_night",
+      "warm_apartment",
+      "phone_glow",
+      "paper_trail",
+      "cold_hallway",
+      "dawn_relief"
+    ]
+  },
+  "transitions": {
+    "duration_seconds": {
+      "maximum": 2.0,
+      "minimum": 0.0
+    },
+    "easing": [
+      "linear",
+      "ease_in",
+      "ease_out",
+      "ease_in_out"
+    ],
+    "rules": [
+      "cut requires duration_seconds == 0",
+      "non-cut requires duration_seconds >= 0.1"
+    ],
+    "types": [
+      "cut",
+      "fade",
+      "slide",
+      "zoom",
+      "crossfade"
+    ]
+  },
+  "video": {
+    "fps": 30,
+    "height": 1920,
+    "timing_limits": {
+      "leading_safety_seconds": {
+        "maximum": 1.0,
+        "minimum": 0.1
+      },
+      "max_scene_duration_seconds": {
+        "maximum": 30.0,
+        "minimum": 4.0
+      },
+      "min_scene_duration_seconds": {
+        "maximum": 15.0,
+        "minimum": 2.0
+      },
+      "trailing_safety_seconds": {
+        "maximum": 2.0,
+        "minimum": 0.15
+      }
+    },
+    "timing_modes": [
+      "automatic",
+      "manual",
+      "narrative"
+    ],
+    "timing_strategy": "audio_first",
+    "visual_offset_frames": -4,
+    "width": 1080
+  },
+  "voice": {
+    "language": [
+      "pt-BR"
+    ],
+    "presets": [
+      "pf_dora",
+      "pm_alex",
+      "pm_santa"
+    ],
+    "provider": [
+      "kokoro-onnx"
+    ],
+    "selection_status": "provisional: human voice choice is NOT_DONE",
+    "speed": {
+      "maximum": 2.0,
+      "minimum": 0.5
+    }
+  }
+}

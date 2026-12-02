@@ -169,12 +169,15 @@
           "type": "string"
         },
         "prompt_version": {
-          "const": "mvp2a-creative-plan-v1",
+          "enum": [
+            "mvp2a-creative-plan-v1",
+            "mvp2b-creative-plan-v1"
+          ],
           "title": "Prompt Version",
           "type": "string"
         },
         "source_briefing": {
-          "const": "briefing/mvp2a-first-story.md",
+          "pattern": "^(?:briefing/mvp2a-first-story\\.md|sha256:[0-9a-f]{64})$",
           "title": "Source Briefing",
           "type": "string"
         }
@@ -585,7 +588,8 @@
         "manual_assisted",
         "chatgpt",
         "gemini",
-        "antigravity"
+        "antigravity",
+        "openai_compatible"
       ],
       "title": "PlannerKind",
       "type": "string"

@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
+from .capabilities import CAPABILITIES_SNAPSHOT, capabilities_json
 from .experiments_p1c import P1C_STEPS, run_p1c_experiments
 from .models import CreativePlan, P1ASceneSpec, P1BSceneSpec, P1CExperimentSpec, SceneSpec
 from .narration_samples import generate_narration_samples
@@ -17,6 +19,8 @@ from .pipeline_mvp2a import (
     prepare_mvp2a,
     run_mvp2a,
 )
+from .pipeline_mvp2b import plan_mvp2b, validate_mvp2b
+from .planner.providers import ManualImportProvider, OpenAICompatibleProvider
 from .tts_comparison import generate_tts_comparison
 
 
@@ -87,6 +91,39 @@ def parser() -> argparse.ArgumentParser:
     mvp2a.add_argument("--plan", type=Path, required=True)
     mvp2a.add_argument("--approval", type=Path, required=True)
     mvp2a.add_argument("--fail-after", choices=MVP2A_STEPS)
+
+    capabilities = subcommands.add_parser(
+        "export-capabilities",
+        help="Export the machine-readable CreativePlan 2.0 capability catalog",
+    )
+    capabilities.add_argument("--project-root", type=Path, default=default_root())
+    capabilities.add_argument("--output", type=Path)
+
+    plan = subcommands.add_parser(
+        "plan-mvp2b",
+        help="Briefing -> candidate (manual import or optional LLM) -> validated plan; never approves",
+    )
+    plan.add_argument("--project-root", type=Path, default=default_root())
+    plan.add_argument("--briefing", type=Path, required=True)
+    plan.add_argument("--provider", choices=("manual-import", "openai-compatible"), required=True)
+    plan.add_argument("--candidate", type=Path, help="manual-import: externally produced CreativePlan JSON")
+    plan.add_argument("--base-url", default=os.environ.get("VF_PLANNER_BASE_URL"))
+    plan.add_argument("--model", default=os.environ.get("VF_PLANNER_MODEL"))
+    plan.add_argument("--api-key-env", default="VF_PLANNER_API_KEY", help="NAME of the env var holding the key")
+    plan.add_argument("--allow-remote", action="store_true", help="permit non-loopback https endpoints (may incur cost)")
+    plan.add_argument("--timeout", type=float, default=120.0)
+    plan.add_argument("--max-output-tokens", type=int, default=8192)
+    plan.add_argument("--temperature", type=float, default=0.7)
+    plan.add_argument("--no-json-mode", action="store_true")
+    plan.add_argument("--max-corrections", type=int, default=2)
+    plan.add_argument("--force", action="store_true", help="ignore a valid cached run and call the provider again")
+
+    check = subcommands.add_parser(
+        "validate-mvp2b",
+        help="Read-only validation of an existing CreativePlan (writes and generates nothing)",
+    )
+    check.add_argument("--project-root", type=Path, default=default_root())
+    check.add_argument("--plan", type=Path, required=True)
 
     schema = subcommands.add_parser("export-schema", help="Export versioned SceneSpec JSON Schema")
     schema.add_argument("--output", type=Path, default=default_root() / "schemas" / "scene-spec-v1.schema.json")
@@ -175,6 +212,43 @@ def main(argv: list[str] | None = None) -> int:
             result = run_mvp2a(
                 args.project_root, args.plan, args.approval, args.fail_after
             )
+        elif args.command == "export-capabilities":
+            destination = args.output or args.project_root / CAPABILITIES_SNAPSHOT
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            temporary = destination.with_suffix(destination.suffix + ".tmp")
+            temporary.write_text(capabilities_json(args.project_root), encoding="utf-8")
+            temporary.replace(destination)
+            result = {"status": "PASS", "capabilities": str(destination)}
+        elif args.command == "plan-mvp2b":
+            if args.provider == "manual-import":
+                if args.candidate is None:
+                    raise RuntimeError("--candidate is required for manual-import")
+                provider = ManualImportProvider(args.candidate)
+            else:
+                if not args.base_url or not args.model:
+                    raise RuntimeError(
+                        "openai-compatible needs --base-url and --model "
+                        "(or VF_PLANNER_BASE_URL / VF_PLANNER_MODEL)"
+                    )
+                provider = OpenAICompatibleProvider(
+                    base_url=args.base_url,
+                    model=args.model,
+                    api_key_env=args.api_key_env,
+                    allow_remote=args.allow_remote,
+                    timeout_seconds=args.timeout,
+                    max_output_tokens=args.max_output_tokens,
+                    temperature=args.temperature,
+                    json_mode=not args.no_json_mode,
+                )
+            result = plan_mvp2b(
+                args.project_root,
+                args.briefing,
+                provider,
+                force=args.force,
+                max_corrections=args.max_corrections,
+            )
+        elif args.command == "validate-mvp2b":
+            result = validate_mvp2b(args.project_root, args.plan)
         elif args.command == "export-schema":
             args.output.parent.mkdir(parents=True, exist_ok=True)
             temporary = args.output.with_suffix(args.output.suffix + ".tmp")
