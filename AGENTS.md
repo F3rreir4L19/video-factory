@@ -23,4 +23,6 @@ Escopo: repositório video-factory. A fonte canônica é o GitHub, mas mudanças
 - ffmpeg -v error -xerror -i build/video/video-factory-mvp1.mp4 -map 0:v:0 -map 0:a:0 -f null -
 - git diff --check
 
+MVP2-B implementado (parcial; integração LLM real NOT_DONE): `planner/`, `pipeline_mvp2b.py` e `capabilities.py` nunca devem referenciar `approve_mvp2a`/`run_mvp2a`/`ProductionApproval`, subprocessos ou `eval`/`exec` (teste AST impõe). Saída de provider é dado não confiável; stub/mock não prova provedor real. Ver docs/mvp2b/REPORT.md e DECISIONS.md.
+
 Para MVP2-B ler integralmente docs/mvp2b/SPEC.md; documentar PASS/FAIL/NOT_DONE por critério, sem exigir render novo sem aprovação humana.

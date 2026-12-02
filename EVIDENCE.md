@@ -439,3 +439,14 @@ Relatório detalhado: `docs/mvp2a/TECHNICAL-REPORT.md`.
 - no-op MVP2-A `24f35f534eb5`: nove cache hits, nenhuma etapa executada e SHA final preservado;
 - `git diff --check`: **PASS** antes dos commits locais.
 
+
+## MVP2-B — evidências (2026-12-02, branch `feat/mvp2b-llm-planner`)
+
+Relatório completo: `docs/mvp2b/REPORT.md`. Resumo verificável:
+
+- `.venv/bin/pytest -rs`: 163 passed, 2 skipped (`test_generated_artifacts.py:75` e `:100`, artefatos de `build/` ausentes); 109 testes novos;
+- `npm run typecheck`: PASS; `npm audit`: 6 HIGH de causa única (`ws@8.21.0`), sem mudança de dependências (`docs/mvp2b/DECISIONS.md` §8);
+- `run-mvp1`: PASS; `run-mvp2a` do fixture já aprovado: PASS com as 9 etapas executadas, 165,952 s; `ffmpeg -xerror` PASS nos dois MP4;
+- os SHA-256 dos MP4 gerados nesta VM (MVP1 `7e1fb711…`, MVP2-A `2203098c…`) diferem dos registrados acima porque o contêiner não é bit a bit reproduzível entre toolchains; durações idênticas;
+- plano demo `a-maquina-sete`: validado (`048e9312…`), **sem recibo e sem render**; fala bruta medida em 132,95 s (projeção final ≈ 154 s, não verificada);
+- integração com LLM real: **NOT_DONE**; adaptador testado só contra stub em loopback; custo incremental US$ 0.

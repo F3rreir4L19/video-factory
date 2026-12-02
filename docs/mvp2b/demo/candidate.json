@@ -1,0 +1,436 @@
+{
+  "schema_version": "2.0",
+  "project": {
+    "project_id": "a-maquina-sete",
+    "title": "A máquina sete",
+    "theme": "Um mistério cotidiano sobre cuidado, vergonha e a coragem de pedir ajuda.",
+    "briefing": "História ficcional original em que uma atendente de lavanderia investiga uma máquina que liga sozinha e descobre um segredo familiar acolhedor.",
+    "content_type": "narrated_fiction",
+    "language": "pt-BR",
+    "target_audience": "Adultos e jovens adultos que apreciam suspense narrativo curto.",
+    "desired_duration_seconds": 150,
+    "narrative_style": "everyday_mystery",
+    "synopsis": "Toda quinta, às três e doze da madrugada, uma máquina da lavanderia liga sozinha. Recibos e um temporizador levam Helena a um velho doente e a um filho que escondia a própria vergonha.",
+    "full_script": "Toda quinta, às três e doze da madrugada, a máquina sete da lavanderia ligava sozinha. Helena, atendente do turno da noite, já não achava isso normal.\n\nA lavanderia ficava entre uma farmácia e um prédio sem porteiro. Depois da meia-noite, só a luz branca e a chuva no toldo faziam companhia a Helena.\n\nPrimeiro ela culpou a fiação. Depois o técnico trocou a placa e jurou que não havia defeito. Na terceira vez, a máquina ligou com a porta aberta.\n\nHelena passou a anotar tudo no verso dos recibos. Hora, ciclo, temperatura. Sempre água fria, ciclo delicado, como se alguém lavasse algo precioso.\n\nQuando contou ao dono, ouviu uma ordem seca: desligue o disjuntor e esqueça. Ele falou rápido demais, e Helena entendeu que o medo não era de defeito.\n\nNas câmeras, nada. Mas numa caixa de sapatos, recibos antigos mostravam o mesmo cliente toda quinta: Osvaldo, sempre a máquina sete, sempre às três e doze.\n\nOsvaldo não aparecia fazia onze meses. O dono dizia que ele se mudara. Mas atrás da máquina havia um temporizador novo, ajustado para quinta, três e doze.\n\nHelena subiu ao andar de cima, onde a parede da máquina encostava num quarto. Na porta entreaberta, um velho de olhos fechados ouvia o tambor girar.\n\nEra Osvaldo, e o dono estava ao lado da cama. Era o pai dele. Desde a doença, o velho só dormia ouvindo o som de trinta anos de quintas com a esposa.\n\nPor vergonha de não ter dinheiro para uma cuidadora, o dono escondeu tudo. Mandou Helena esquecer porque temia que levassem o pai dele para longe.\n\nHelena não desligou o disjuntor. Ligou para a assistente social do bairro e disse que ali havia alguém precisando de ajuda, não de castigo.\n\nA assistente voltou na semana seguinte com uma cuidadora do programa municipal. O dono chorou no balcão, e Helena só empurrou para ele um café quente.\n\nHoje a máquina sete ainda liga às três e doze, mas Osvaldo acorda de dia, toma sopa e reclama do sabão. A cuidadora lava o casaco, e o dono dobra.\n\nHelena ainda anota tudo nos recibos. Só mudou a última linha. Onde escrevia mistério, agora escreve: tudo certo por aqui. Boa noite, seu Osvaldo."
+  },
+  "video": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "background": "#050A14",
+    "timing": {
+      "mode": "narrative",
+      "leading_safety_seconds": 0.2,
+      "trailing_safety_seconds": 0.35,
+      "min_scene_duration_seconds": 5.0,
+      "max_scene_duration_seconds": 20.0
+    },
+    "narration_direction": {
+      "profile": "suspense",
+      "desired_speed": null,
+      "pause_before_seconds": 0.05,
+      "pause_after_seconds": 0.2,
+      "emphases": [],
+      "intensity": 0.7,
+      "intent": "tense"
+    },
+    "default_transition": {
+      "type": "crossfade",
+      "duration_seconds": 0.5,
+      "easing": "ease_in_out"
+    },
+    "timing_strategy": "audio_first",
+    "visual_offset_frames": -4
+  },
+  "voice": {
+    "provider": "kokoro-onnx",
+    "language": "pt-BR",
+    "preset": "pf_dora",
+    "speed": 1.0
+  },
+  "captions": {
+    "preset": "karaoke-card-v1",
+    "max_words_per_group": 5,
+    "max_characters_per_group": 34
+  },
+  "scenes": [
+    {
+      "scene_id": "scene-01",
+      "narrative_role": "hook",
+      "visual_intent": "Chuva no vidro e um relógio parado para criar estranheza imediata.",
+      "template": "narrative_hook",
+      "visual_preset": "rainy_night",
+      "motion": "slow_push",
+      "assets": [
+        {
+          "asset_id": "rain_streaks",
+          "version": "1.0"
+        },
+        {
+          "asset_id": "clock_face",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "title": "3h12 da madrugada",
+      "subtitle": "A máquina sete ligava sozinha.",
+      "narration": "Toda quinta, às três e doze da madrugada, a máquina sete da lavanderia ligava sozinha. Helena, atendente do turno da noite, já não achava isso normal.",
+      "accent": "#58C7FF",
+      "narration_direction": null,
+      "transition": {
+        "type": "fade",
+        "duration_seconds": 0.6,
+        "easing": "ease_in_out"
+      }
+    },
+    {
+      "scene_id": "scene-02",
+      "narrative_role": "setup",
+      "visual_intent": "Apresentar o lugar: luz branca, toldo, chuva e solidão noturna.",
+      "template": "location_card",
+      "visual_preset": "cold_hallway",
+      "motion": "drift_left",
+      "assets": [
+        {
+          "asset_id": "window_shadow",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "title": "A lavanderia 24 horas",
+      "subtitle": "Entre uma farmácia e um prédio sem porteiro.",
+      "narration": "A lavanderia ficava entre uma farmácia e um prédio sem porteiro. Depois da meia-noite, só a luz branca e a chuva no toldo faziam companhia a Helena.",
+      "accent": "#9AD7E8",
+      "narration_direction": null,
+      "transition": {
+        "type": "crossfade",
+        "duration_seconds": 0.5,
+        "easing": "ease_in_out"
+      }
+    },
+    {
+      "scene_id": "scene-03",
+      "narrative_role": "conflict",
+      "visual_intent": "Celular de Helena mostrando a mensagem do técnico: sem defeito.",
+      "template": "narrative_hook",
+      "visual_preset": "phone_glow",
+      "motion": "pulse_focus",
+      "assets": [
+        {
+          "asset_id": "phone_glow",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "title": "Sem explicação",
+      "subtitle": "Fiação, técnico, nada.",
+      "narration": "Primeiro ela culpou a fiação. Depois o técnico trocou a placa e jurou que não havia defeito. Na terceira vez, a máquina ligou com a porta aberta.",
+      "accent": "#7C8CFF",
+      "narration_direction": null,
+      "transition": {
+        "type": "slide",
+        "duration_seconds": 0.5,
+        "easing": "ease_in_out"
+      }
+    },
+    {
+      "scene_id": "scene-04",
+      "narrative_role": "escalation",
+      "visual_intent": "Recibos espalhados com horários e ciclos anotados à mão.",
+      "template": "evidence_board",
+      "visual_preset": "paper_trail",
+      "motion": "reveal_up",
+      "assets": [
+        {
+          "asset_id": "receipt_paper",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "title": "Anotações",
+      "subtitle": "Verso de recibos, hora e ciclo.",
+      "narration": "Helena passou a anotar tudo no verso dos recibos. Hora, ciclo, temperatura. Sempre água fria, ciclo delicado, como se alguém lavasse algo precioso.",
+      "accent": "#F2C46D",
+      "narration_direction": null,
+      "transition": {
+        "type": "crossfade",
+        "duration_seconds": 0.5,
+        "easing": "ease_in_out"
+      }
+    },
+    {
+      "scene_id": "scene-05",
+      "narrative_role": "conflict",
+      "visual_intent": "Frase seca do dono em destaque sobre um corredor frio.",
+      "template": "kinetic_quote",
+      "visual_preset": "cold_hallway",
+      "motion": "settle",
+      "assets": [
+        {
+          "asset_id": "hallway_lines",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "title": "Esqueça isso",
+      "subtitle": "O dono mandou desligar o disjuntor.",
+      "narration": "Quando contou ao dono, ouviu uma ordem seca: desligue o disjuntor e esqueça. Ele falou rápido demais, e Helena entendeu que o medo não era de defeito.",
+      "accent": "#FF8A7A",
+      "narration_direction": null,
+      "transition": {
+        "type": "cut",
+        "duration_seconds": 0.0,
+        "easing": "linear"
+      }
+    },
+    {
+      "scene_id": "scene-06",
+      "narrative_role": "clue",
+      "visual_intent": "Caixa de recibos antigos com um nome repetido.",
+      "template": "evidence_board",
+      "visual_preset": "paper_trail",
+      "motion": "drift_right",
+      "assets": [
+        {
+          "asset_id": "receipt_paper",
+          "version": "1.0"
+        },
+        {
+          "asset_id": "clock_face",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "title": "A caixa de sapatos",
+      "subtitle": "O mesmo cliente toda quinta.",
+      "narration": "Nas câmeras, nada. Mas numa caixa de sapatos, recibos antigos mostravam o mesmo cliente toda quinta: Osvaldo, sempre a máquina sete, sempre às três e doze.",
+      "accent": "#F2C46D",
+      "narration_direction": null,
+      "transition": {
+        "type": "fade",
+        "duration_seconds": 0.6,
+        "easing": "ease_in_out"
+      }
+    },
+    {
+      "scene_id": "scene-07",
+      "narrative_role": "clue",
+      "visual_intent": "Relógio e chuva marcando o tempo desde o último cliente.",
+      "template": "location_card",
+      "visual_preset": "rainy_night",
+      "motion": "slow_push",
+      "assets": [
+        {
+          "asset_id": "clock_face",
+          "version": "1.0"
+        },
+        {
+          "asset_id": "rain_streaks",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "title": "Onze meses",
+      "subtitle": "Osvaldo sumiu, o temporizador chegou.",
+      "narration": "Osvaldo não aparecia fazia onze meses. O dono dizia que ele se mudara. Mas atrás da máquina havia um temporizador novo, ajustado para quinta, três e doze.",
+      "accent": "#58C7FF",
+      "narration_direction": null,
+      "transition": {
+        "type": "crossfade",
+        "duration_seconds": 0.5,
+        "easing": "ease_in_out"
+      }
+    },
+    {
+      "scene_id": "scene-08",
+      "narrative_role": "escalation",
+      "visual_intent": "Escada estreita e uma porta entreaberta com luz fraca.",
+      "template": "split_focus",
+      "visual_preset": "cold_hallway",
+      "motion": "drift_left",
+      "assets": [
+        {
+          "asset_id": "hallway_lines",
+          "version": "1.0"
+        },
+        {
+          "asset_id": "window_shadow",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "title": "O andar de cima",
+      "subtitle": "A parede da máquina encostava num quarto.",
+      "narration": "Helena subiu ao andar de cima, onde a parede da máquina encostava num quarto. Na porta entreaberta, um velho de olhos fechados ouvia o tambor girar.",
+      "accent": "#9AD7E8",
+      "narration_direction": null,
+      "transition": {
+        "type": "slide",
+        "duration_seconds": 0.5,
+        "easing": "ease_in_out"
+      }
+    },
+    {
+      "scene_id": "scene-09",
+      "narrative_role": "twist",
+      "visual_intent": "Frase da revelação em destaque, com brilho quente e tenso.",
+      "template": "kinetic_quote",
+      "visual_preset": "phone_glow",
+      "motion": "pulse_focus",
+      "assets": [
+        {
+          "asset_id": "phone_glow",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "title": "Era o pai dele",
+      "subtitle": "O som que o fazia dormir.",
+      "narration": "Era Osvaldo, e o dono estava ao lado da cama. Era o pai dele. Desde a doença, o velho só dormia ouvindo o som de trinta anos de quintas com a esposa.",
+      "accent": "#FF8A7A",
+      "narration_direction": null,
+      "transition": {
+        "type": "fade",
+        "duration_seconds": 0.6,
+        "easing": "ease_in_out"
+      }
+    },
+    {
+      "scene_id": "scene-10",
+      "narrative_role": "conflict",
+      "visual_intent": "Quarto simples, luz quente, o dono de costas.",
+      "template": "narrative_hook",
+      "visual_preset": "warm_apartment",
+      "motion": "settle",
+      "assets": [
+        {
+          "asset_id": "window_shadow",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "title": "A vergonha",
+      "subtitle": "Sem dinheiro para uma cuidadora.",
+      "narration": "Por vergonha de não ter dinheiro para uma cuidadora, o dono escondeu tudo. Mandou Helena esquecer porque temia que levassem o pai dele para longe.",
+      "accent": "#E6A86A",
+      "narration_direction": null,
+      "transition": {
+        "type": "crossfade",
+        "duration_seconds": 0.5,
+        "easing": "ease_in_out"
+      }
+    },
+    {
+      "scene_id": "scene-11",
+      "narrative_role": "resolution",
+      "visual_intent": "Helena ao telefone, luz quente, decisão tomada.",
+      "template": "resolution_card",
+      "visual_preset": "warm_apartment",
+      "motion": "reveal_up",
+      "assets": [
+        {
+          "asset_id": "phone_glow",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "title": "Pedir ajuda",
+      "subtitle": "Helena não desligou o disjuntor.",
+      "narration": "Helena não desligou o disjuntor. Ligou para a assistente social do bairro e disse que ali havia alguém precisando de ajuda, não de castigo.",
+      "accent": "#E6A86A",
+      "narration_direction": null,
+      "transition": {
+        "type": "fade",
+        "duration_seconds": 0.6,
+        "easing": "ease_in_out"
+      }
+    },
+    {
+      "scene_id": "scene-12",
+      "narrative_role": "resolution",
+      "visual_intent": "Primeira luz da manhã entrando pela vitrine da lavanderia.",
+      "template": "resolution_card",
+      "visual_preset": "dawn_relief",
+      "motion": "drift_right",
+      "assets": [
+        {
+          "asset_id": "window_shadow",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "title": "A cuidadora",
+      "subtitle": "O dono chorou no balcão.",
+      "narration": "A assistente voltou na semana seguinte com uma cuidadora do programa municipal. O dono chorou no balcão, e Helena só empurrou para ele um café quente.",
+      "accent": "#F0A58A",
+      "narration_direction": null,
+      "transition": {
+        "type": "crossfade",
+        "duration_seconds": 0.5,
+        "easing": "ease_in_out"
+      }
+    },
+    {
+      "scene_id": "scene-13",
+      "narrative_role": "aftermath",
+      "visual_intent": "Amanhecer depois da chuva, relógio marcando a rotina nova.",
+      "template": "location_card",
+      "visual_preset": "dawn_relief",
+      "motion": "slow_push",
+      "assets": [
+        {
+          "asset_id": "rain_streaks",
+          "version": "1.0"
+        },
+        {
+          "asset_id": "clock_face",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "title": "Quinta-feira",
+      "subtitle": "A máquina continua ligando.",
+      "narration": "Hoje a máquina sete ainda liga às três e doze, mas Osvaldo acorda de dia, toma sopa e reclama do sabão. A cuidadora lava o casaco, e o dono dobra.",
+      "accent": "#F0A58A",
+      "narration_direction": null,
+      "transition": {
+        "type": "fade",
+        "duration_seconds": 0.6,
+        "easing": "ease_in_out"
+      }
+    },
+    {
+      "scene_id": "scene-14",
+      "narrative_role": "aftermath",
+      "visual_intent": "Recibo com a última linha escrita à mão, sob luz suave.",
+      "template": "resolution_card",
+      "visual_preset": "dawn_relief",
+      "motion": "settle",
+      "assets": [
+        {
+          "asset_id": "receipt_paper",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "title": "Última linha",
+      "subtitle": "Tudo certo por aqui.",
+      "narration": "Helena ainda anota tudo nos recibos. Só mudou a última linha. Onde escrevia mistério, agora escreve: tudo certo por aqui. Boa noite, seu Osvaldo.",
+      "accent": "#F0A58A",
+      "narration_direction": null,
+      "transition": {
+        "type": "fade",
+        "duration_seconds": 0.8,
+        "easing": "ease_in_out"
+      }
+    }
+  ],
+  "metadata": {
+    "planner": "manual_assisted",
+    "planner_version": "agent-authored-v1",
+    "prompt_version": "mvp2b-creative-plan-v1",
+    "created_date": "2026-12-02",
+    "source_briefing": "sha256:9a7b5a7d42c7d670cc4d9673b176e01473cccd13561bafa67058363aba031f30",
+    "originality_declaration": true
+  }
+}

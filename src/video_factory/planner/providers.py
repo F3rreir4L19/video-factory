@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import hashlib
+import http.client
 import ipaddress
 import json
+import time
 import os
 import re
 import socket
@@ -11,7 +14,6 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from ..hashing import sha256_file
 from ..models import PlannerKind
 from .base import (
     MAX_CANDIDATE_BYTES,
@@ -26,24 +28,32 @@ from .prompt import correction_prompt
 _VERSION_SAFE = re.compile(r"[^A-Za-z0-9._-]")
 
 
-def read_text_file(path: Path, limit: int, label: str) -> str:
-    """Read an operator-supplied file (never a path coming from model output)."""
+def read_checked_bytes(path: Path, limit: int, label: str) -> tuple[bytes, str]:
+    """Read an operator-supplied file once; return the bytes and their decoded text.
+
+    Callers hash the returned bytes, so the recorded hash is always of the content used.
+    """
     try:
         if not path.is_file():
             raise PlannerError(f"{label} is not a regular file")
-        size = path.stat().st_size
-        if size > limit:
-            raise PlannerError(f"{label} exceeds {limit} bytes")
-        raw = path.read_bytes()
+        with path.open("rb") as handle:
+            raw = handle.read(limit + 1)
     except OSError as error:
         raise PlannerError(f"cannot read {label}: {error.strerror or 'I/O error'}") from error
+    if len(raw) > limit:
+        raise PlannerError(f"{label} exceeds {limit} bytes")
     try:
         text = raw.decode("utf-8")
-    except UnicodeDecodeError as error:
+        text.encode("utf-8")  # rejects lone surrogates that decode could never produce anyway
+    except UnicodeError as error:
         raise PlannerError(f"{label} is not valid UTF-8") from error
     if "\x00" in text:
         raise PlannerError(f"{label} contains NUL bytes")
-    return text
+    return raw, text
+
+
+def read_text_file(path: Path, limit: int, label: str) -> str:
+    return read_checked_bytes(path, limit, label)[1]
 
 
 class ManualImportProvider:
@@ -54,21 +64,18 @@ class ManualImportProvider:
     supports_correction = False
 
     def __init__(self, candidate: Path):
-        self.candidate = candidate.resolve()
+        # Read exactly once: the hash recorded in describe() is of the text generate() returns.
+        raw, self._text = read_checked_bytes(candidate.resolve(), MAX_CANDIDATE_BYTES, "candidate")
+        self._sha256 = hashlib.sha256(raw).hexdigest()
 
     def describe(self) -> dict[str, Any]:
-        try:
-            digest = sha256_file(self.candidate)
-        except OSError as error:
-            raise PlannerError(f"cannot read candidate: {error.strerror or 'I/O error'}") from error
-        return {"provider": "manual-import", "candidate_sha256": digest, "network": False}
+        return {"provider": "manual-import", "candidate_sha256": self._sha256, "network": False}
 
     def planner_version(self) -> str:
         return "manual-import"
 
     def generate(self, request: PlanRequest) -> RawCandidate:
-        text = read_text_file(self.candidate, MAX_CANDIDATE_BYTES, "candidate")
-        return RawCandidate(text=text, meta={"source": "manual-import"})
+        return RawCandidate(text=self._text, meta={"source": "manual-import"})
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -89,6 +96,10 @@ def validate_base_url(base_url: str, allow_remote: bool) -> str:
     parts = urlsplit(base_url)
     if parts.scheme not in {"http", "https"} or not parts.hostname:
         raise PlannerError("base URL must be http(s) with a host")
+    try:
+        parts.port  # noqa: B018 - raises ValueError for a non-numeric/out-of-range port
+    except ValueError:
+        raise PlannerError("base URL has an invalid port") from None
     if parts.username or parts.password or parts.query or parts.fragment:
         raise PlannerError("base URL must not contain credentials, query or fragment")
     if not is_loopback_host(parts.hostname):
@@ -193,9 +204,24 @@ class OpenAICompatibleProvider:
         if is_loopback_host(urlsplit(self.base_url).hostname or ""):
             handlers.append(urllib.request.ProxyHandler({}))
         opener = urllib.request.build_opener(*handlers)
+        deadline = time.monotonic() + self.timeout_seconds
         try:
             with opener.open(http_request, timeout=self.timeout_seconds) as response:
-                body = response.read(MAX_RESPONSE_BYTES + 1)
+                chunks: list[bytes] = []
+                received = 0
+                while True:
+                    if time.monotonic() > deadline:
+                        raise TimeoutError
+                    chunk = response.read1(65536)
+                    if not chunk:
+                        break
+                    received += len(chunk)
+                    if received > MAX_RESPONSE_BYTES:
+                        raise ProviderError(f"provider response exceeds {MAX_RESPONSE_BYTES} bytes")
+                    chunks.append(chunk)
+                body = b"".join(chunks)
+        except ProviderError:
+            raise
         except urllib.error.HTTPError as error:
             raise ProviderError(self._redact(f"provider returned HTTP {error.code}", key)) from None
         except (TimeoutError, socket.timeout):
@@ -203,10 +229,8 @@ class OpenAICompatibleProvider:
         except urllib.error.URLError as error:
             reason = type(error.reason).__name__ if error.reason else "unknown"
             raise ProviderError(f"provider network error ({reason})") from None
-        except OSError as error:
+        except (OSError, http.client.HTTPException, ValueError) as error:
             raise ProviderError(f"provider I/O error ({type(error).__name__})") from None
-        if len(body) > MAX_RESPONSE_BYTES:
-            raise ProviderError(f"provider response exceeds {MAX_RESPONSE_BYTES} bytes")
         return self._extract(body)
 
     @staticmethod
@@ -219,15 +243,19 @@ class OpenAICompatibleProvider:
             decoded = json.loads(body.decode("utf-8"))
             choice = decoded["choices"][0]
             content = choice["message"]["content"]
-        except (ValueError, KeyError, IndexError, TypeError, UnicodeDecodeError):
+        except (ValueError, KeyError, IndexError, TypeError, RecursionError):
             raise ProviderError("provider response does not match chat/completions shape") from None
         if not isinstance(content, str) or not content.strip():
             raise ProviderError("provider returned empty content")
+        try:
+            content.encode("utf-8")
+        except UnicodeEncodeError:
+            raise ProviderError("provider content is not valid UTF-8 text") from None
         if choice.get("finish_reason") == "length":
             raise ProviderError("provider output was truncated (finish_reason=length)")
         usage = decoded.get("usage") if isinstance(decoded.get("usage"), dict) else {}
         meta = {
-            "finish_reason": choice.get("finish_reason"),
+            "finish_reason": str(choice.get("finish_reason"))[:32],
             "usage": {
                 name: usage[name]
                 for name in ("prompt_tokens", "completion_tokens", "total_tokens")

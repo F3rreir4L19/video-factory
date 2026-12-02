@@ -64,14 +64,16 @@
 
 Especificação normativa: docs/mvp2b/SPEC.md.
 
-- [ ] Inspecionar contratos reais e realizar preflight na VM nova (pytest -rs, npm audit e classificação dos alertas).
-- [ ] Expor catálogo de capacidades verdadeiro e versionado.
-- [ ] Implementar interface mínima de planejador LLM e fluxo offline/manual; suporte a provedor real apenas quando disponível e autorizado, sem custo incremental obrigatório.
-- [ ] Evoluir metadados de CreativePlan 2.0 somente quando necessário para briefings diferentes, com compatibilidade demonstrada.
-- [ ] Gerar plano validado, preservando aprovações por hash e exigência humana para render final.
-- [ ] Demonstrar chamada real ao provedor quando viável; caso contrário, registrar NOT_DONE explícito, nunca mock como PASS.
-- [ ] PASS de testes, typecheck, regressões, segurança, evidências e relatório.
-- [ ] Revisão humana do novo conteúdo continua separada do aceite técnico.
+- [x] Preflight na VM nova: pytest -rs (163 passed + 2 skips triados), typecheck, `npm audit` classificado (6 HIGH, causa única `ws`; sem mudança de dependências) — ver `docs/mvp2b/DECISIONS.md`.
+- [x] Catálogo de capacidades verdadeiro e determinístico (`export-capabilities`), com testes schema↔catálogo↔renderer.
+- [x] Interface mínima de planejador, fluxo offline `manual-import` e adaptador opcional OpenAI-compatível (somente stub em loopback).
+- [x] Evolução mínima de proveniência do CreativePlan 2.0 (`openai_compatible`, `mvp2b-creative-plan-v1`, `source_briefing` por hash) com compatibilidade demonstrada.
+- [x] Plano demo validado (`docs/mvp2b/demo/`), sem recibo e sem render.
+- [ ] **NOT_DONE:** chamada real a um provedor LLM (nenhum provedor viável e autorizado nesta VM). Mock/stub nunca contam como PASS.
+- [x] Testes, typecheck, regressões MVP1/MVP2-A, segurança e relatório (`docs/mvp2b/REPORT.md`).
+- [ ] Revisão humana do novo conteúdo e aprovação/render do plano demo: **NOT_DONE** (separado do aceite técnico).
+
+Status global MVP2-B: **parcial** — PASS técnico offline; integração LLM real NOT_DONE.
 
 ## Fases futuras — não autorizadas nesta etapa
 

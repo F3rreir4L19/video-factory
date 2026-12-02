@@ -112,6 +112,19 @@ O fluxo não chama uma API de LLM. Use `docs/mvp2a/CREATIVE-PLAN-PROMPT.md` e `s
 
 Qualquer mudança no JSON invalida o recibo pelo SHA-256. A aprovação cobre render do candidato técnico; o checklist subjetivo está em `docs/qa/MVP2A-REVIEW.md`.
 
+## Planejamento MVP2-B (briefing → plano validado)
+
+O MVP2-B gera um CreativePlan 2.0 validado e revisável a partir de um briefing, **parando antes da aprovação**. LLM é opcional; o fluxo offline funciona sem nenhum.
+
+```bash
+.venv/bin/video-factory export-capabilities
+.venv/bin/video-factory plan-mvp2b --briefing docs/mvp2b/demo/briefing.md \
+  --provider manual-import --candidate docs/mvp2b/demo/candidate.json
+.venv/bin/video-factory validate-mvp2b --plan docs/mvp2b/demo/plan.validated.json   # somente leitura
+```
+
+A saída fica em `build/mvp2b/<run_id>/` (briefing, prompt, candidato bruto, plano validado, manifesto com SHA-256). Depois siga `prepare-mvp2a` → revisão humana → `approve-mvp2a` (por uma pessoa) → `run-mvp2a`. O adaptador `--provider openai-compatible` existe, mas **nenhum provedor LLM real foi testado**: status NOT_DONE. Relatório: `docs/mvp2b/REPORT.md`; decisões: `docs/mvp2b/DECISIONS.md`.
+
 ## Segurança do SceneSpec
 
 `SceneSpec`/`CreativePlan` são dados estritos, nunca código. Só aceitam templates, assets, movimentos, perfis, transições, easing e presets conhecidos. Campos extras, paths, URLs, providers remotos, componentes e payloads de código são rejeitados antes do renderer. O subprocesso recebe listas de argumentos; não há `eval`, shell gerado por LLM, URL remota ou asset externo.
@@ -124,5 +137,5 @@ A interface desta execução não forneceu escuta humana independente. Naturalid
 
 O diagnóstico P1-B não encontrou perda temporal introduzida por Kokoro→FFmpeg→Remotion→mux: os onsets do P1-A permaneceram no mesmo ponto e os relatórios P1-B confirmam os primeiros/últimos samples ativos em todas as etapas. Isso não prova que o ataque sintetizado soe natural; a percepção de fonema fraco permanece **NOT_DONE** e deve ser avaliada com `docs/qa/P1B-REVIEW.md`.
 
-MVP2-A foi autorizado e implementado. MVP2-B foi autorizado em 2026-12-02: ver docs/mvp2b/SPEC.md e docs/mvp2b/GOAL.md; a revisão humana do MVP2-A ainda está pendente. MVP2-C/D/E seguem sem autorização.
+MVP2-A foi autorizado e implementado. MVP2-B foi implementado na branch `feat/mvp2b-llm-planner` com status **parcial**: PASS técnico do módulo offline, integração LLM real NOT_DONE (`docs/mvp2b/REPORT.md`). A revisão humana do MVP2-A e do plano demo do MVP2-B continua pendente. MVP2-C/D/E seguem sem autorização.
 

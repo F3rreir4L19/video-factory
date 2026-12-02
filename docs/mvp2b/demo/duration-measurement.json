@@ -1,0 +1,48 @@
+{
+  "what": "Raw Kokoro speech duration only (provider.synthesize_p1b, pf_dora, effective speed 0.88), measured in a scratch directory. NOT a render and NOT the final video duration.",
+  "date": "2026-12-02",
+  "host": "Ubuntu VM, 10 vCPU, CPU-only ONNX; peak RSS ~0.73 GB; ~66-72 s wall per plan, one at a time",
+  "fixture_mvp2a_first_story": {
+    "characters": 2202,
+    "raw_speech_seconds": 144.57,
+    "final_video_seconds_known": 165.952,
+    "per_scene_raw_seconds": [
+      10.48,
+      8.77,
+      11.42,
+      9.78,
+      9.84,
+      8.66,
+      10.59,
+      11.31,
+      10.37,
+      10.0,
+      11.66,
+      10.89,
+      10.34,
+      10.47
+    ]
+  },
+  "demo_a_maquina_sete": {
+    "characters": 2072,
+    "raw_speech_seconds": 132.95,
+    "per_scene_raw_seconds": [
+      9.75,
+      9.31,
+      9.35,
+      10.09,
+      9.35,
+      10.22,
+      10.22,
+      9.46,
+      9.15,
+      8.69,
+      8.68,
+      9.3,
+      9.7,
+      9.68
+    ],
+    "projected_final_seconds": "~154 (raw + 14 x 1.527 s per-scene overhead observed on the fixture); UNVERIFIED until an approved render exists"
+  },
+  "status": "NOT_DONE for final duration; speech-only measurement supports (does not prove) the 120-180 s requirement"
+}

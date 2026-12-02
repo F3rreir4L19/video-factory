@@ -1,0 +1,73 @@
+{
+  "approval": "NOT_DONE",
+  "artifacts": {
+    "briefing.md": {
+      "bytes": 1005,
+      "path": "build/mvp2b/606749db607c806b/briefing.md",
+      "sha256": "9a7b5a7d42c7d670cc4d9673b176e01473cccd13561bafa67058363aba031f30"
+    },
+    "candidate.raw.txt": {
+      "bytes": 16662,
+      "path": "build/mvp2b/606749db607c806b/candidate.raw.txt",
+      "sha256": "39ff32f46115df5d7b23cc4424f7103f3de6443d2b0d93e3e17e7945ae73bd7a"
+    },
+    "plan.validated.json": {
+      "bytes": 16662,
+      "path": "build/mvp2b/606749db607c806b/plan.validated.json",
+      "sha256": "048e93129565563676d58145de2817302fcac310bb354c5621797c9e6aea22c2"
+    },
+    "prompt.json": {
+      "bytes": 8371,
+      "path": "build/mvp2b/606749db607c806b/prompt.json",
+      "sha256": "7dd064123537afaf2eb660862c96f091f897cdfe6328ea03c89180ede4892517"
+    }
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "outcome": "VALID",
+      "provider_meta": {
+        "source": "manual-import"
+      },
+      "raw_bytes": 16662,
+      "raw_sha256": "39ff32f46115df5d7b23cc4424f7103f3de6443d2b0d93e3e17e7945ae73bd7a"
+    }
+  ],
+  "briefing": {
+    "name": "briefing.md",
+    "sha256": "9a7b5a7d42c7d670cc4d9673b176e01473cccd13561bafa67058363aba031f30"
+  },
+  "capabilities_sha256": "74c02977b3ed25f092121a0ee78d159eabf10a5d2469f63ef1df43956d74d680",
+  "duration_estimate": {
+    "basis": "heuristic calibrated on two measured Kokoro runs (characters + per-scene overhead); not a measurement",
+    "character_count": 2072,
+    "estimated_seconds": 155.8,
+    "word_count": 370
+  },
+  "human_review": "NOT_DONE",
+  "llm_generated": false,
+  "manifest_version": "mvp2b-run-v1",
+  "max_corrections": 0,
+  "next": [
+    ".venv/bin/video-factory prepare-mvp2a --plan build/mvp2b/606749db607c806b/plan.validated.json",
+    "A human reviews the plan; only that person runs approve-mvp2a, then run-mvp2a."
+  ],
+  "normalizations": [],
+  "plan_sha256": "048e93129565563676d58145de2817302fcac310bb354c5621797c9e6aea22c2",
+  "project_id": "a-maquina-sete",
+  "prompt": {
+    "sha256": "16d88d9632f93b850e73548ce7fd1e7b04ba94122cd2108699b13b1deaa2f920",
+    "version": "mvp2b-creative-plan-v1"
+  },
+  "provenance_stamped": [],
+  "provider": {
+    "candidate_sha256": "39ff32f46115df5d7b23cc4424f7103f3de6443d2b0d93e3e17e7945ae73bd7a",
+    "network": false,
+    "provider": "manual-import"
+  },
+  "provider_calls": 1,
+  "run_id": "606749db607c806b",
+  "scene_count": 14,
+  "status": "VALIDATED_NOT_APPROVED",
+  "warnings": []
+}

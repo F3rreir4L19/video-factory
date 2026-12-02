@@ -6,7 +6,9 @@ never renders: approval receipts stay a separate, human act (see AGENTS.md invar
 
 from __future__ import annotations
 
+import hashlib
 import json
+import shutil
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -26,7 +28,7 @@ from .planner.base import (
     ProviderError,
 )
 from .planner.prompt import build_prompt
-from .planner.providers import read_text_file
+from .planner.providers import read_checked_bytes, read_text_file
 from .planner.validation import (
     CandidateFormatError,
     parse_candidate,
@@ -64,36 +66,41 @@ def _artifact_entry(root: Path, path: Path) -> dict[str, Any]:
 
 
 def _verified_cache(out_dir: Path, root: Path) -> dict[str, Any] | None:
-    """A manifest alone is not a cache hit: every artifact must still match on disk."""
-    manifest_path = out_dir / "manifest.json"
+    """A manifest alone is not a cache hit: every artifact must still match on disk.
+
+    The manifest is data on disk, so it is validated, not trusted: artifact paths are
+    confined to the run directory and identity fields must agree with the artifacts.
+    """
     try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    if manifest.get("status") != "VALIDATED_NOT_APPROVED":
-        return None
-    artifacts = manifest.get("artifacts", {})
-    if set(artifacts) != set(_ARTIFACTS):
-        return None
-    for entry in artifacts.values():
-        target = root / entry["path"]
-        try:
-            if not target.is_file() or sha256_file(target) != entry["sha256"]:
-                return None
-            if target.stat().st_size != entry["bytes"]:
-                return None
-        except OSError:
+        manifest = json.loads((out_dir / "manifest.json").read_text(encoding="utf-8"))
+        if manifest.get("status") != "VALIDATED_NOT_APPROVED" or manifest.get("run_id") != out_dir.name:
             return None
+        artifacts = manifest["artifacts"]
+        if set(artifacts) != set(_ARTIFACTS):
+            return None
+        for name, entry in artifacts.items():
+            if Path(entry["path"]).parts != (*MVP2B_NAMESPACE.parts, out_dir.name, name):
+                return None
+            target = root / entry["path"]
+            if not target.is_file() or target.is_symlink():
+                return None
+            if sha256_file(target) != entry["sha256"] or target.stat().st_size != entry["bytes"]:
+                return None
+        if manifest["plan_sha256"] != artifacts["plan.validated.json"]["sha256"]:
+            return None
+        manifest["project_id"], manifest["llm_generated"], manifest["warnings"], manifest["next"]  # noqa: B018
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
     return manifest
 
 
 def read_briefing(path: Path) -> tuple[str, str]:
-    text = read_text_file(path.resolve(), MAX_BRIEFING_CHARS * 4, "briefing")
+    raw, text = read_checked_bytes(path.resolve(), MAX_BRIEFING_CHARS * 4, "briefing")
     if not text.strip():
         raise PlannerError("briefing is empty")
     if len(text) > MAX_BRIEFING_CHARS:
         raise PlannerError(f"briefing exceeds {MAX_BRIEFING_CHARS} characters")
-    return text, sha256_file(path.resolve())
+    return text, hashlib.sha256(raw).hexdigest()
 
 
 def plan_mvp2b(
@@ -127,6 +134,8 @@ def plan_mvp2b(
         if cached is not None:
             return _result(cached, root, cache="HIT", executed_provider_calls=0)
 
+    # A real (re)run supersedes anything previously stored under this identity.
+    shutil.rmtree(out_dir / "attempts", ignore_errors=True)
     created = (today or date.today()).isoformat()
     automatic = (
         (provider.planner_kind, provider.planner_version()) if provider.is_automatic else None
@@ -146,6 +155,7 @@ def plan_mvp2b(
         try:
             provider_calls += 1
             candidate = provider.generate(request)
+            encoded = candidate.text.encode("utf-8")
         except ProviderError as error:
             attempts.append({"attempt": number, "outcome": "PROVIDER_ERROR", "error": str(error)})
             failure_reason = f"provider error: {error}"
@@ -154,10 +164,16 @@ def plan_mvp2b(
             attempts.append({"attempt": number, "outcome": "INPUT_ERROR", "error": str(error)})
             failure_reason = str(error)
             break
+        except Exception as error:  # noqa: BLE001 - diagnostics must survive any provider bug
+            attempts.append(
+                {"attempt": number, "outcome": "INTERNAL_ERROR", "error": type(error).__name__}
+            )
+            failure_reason = f"unexpected provider failure ({type(error).__name__})"
+            break
         attempt: dict[str, Any] = {
             "attempt": number,
-            "raw_sha256": stable_hash(candidate.text),
-            "raw_bytes": len(candidate.text.encode("utf-8")),
+            "raw_sha256": hashlib.sha256(encoded).hexdigest(),
+            "raw_bytes": len(encoded),
             "provider_meta": candidate.meta,
         }
         errors: list[dict[str, str]]
@@ -180,6 +196,8 @@ def plan_mvp2b(
             errors = error.errors
         except ValidationError as error:
             errors = summarize_errors(error)
+        except RecursionError:
+            errors = [{"loc": "$", "msg": "candidate is nested too deeply"}]
         except RuntimeError as error:  # catalog reference / catalog file problems
             errors = [{"loc": "assets", "msg": str(error)[:240]}]
         attempt["outcome"] = "INVALID"
@@ -187,8 +205,7 @@ def plan_mvp2b(
         attempts.append(attempt)
         failure_reason = f"candidate rejected: {len(errors)} validation error(s)"
         correction = Correction(candidate.text, errors)
-        last_text = candidate.text
-        _atomic_text(out_dir / "attempts" / f"attempt-{number:02d}.raw.txt", last_text)
+        _atomic_text(out_dir / "attempts" / f"attempt-{number:02d}.raw.txt", candidate.text)
 
     base_manifest: dict[str, Any] = {
         "manifest_version": MVP2B_MANIFEST_VERSION,
@@ -206,6 +223,8 @@ def plan_mvp2b(
     }
 
     if validated is None:
+        for stale in _ARTIFACTS:  # a failed run must not leave a plan that looks usable
+            (out_dir / stale).unlink(missing_ok=True)
         manifest = {**base_manifest, "status": "FAILED", "reason": failure_reason}
         manifest_path = out_dir / "manifest.json"
         atomic_json(manifest_path, manifest)
@@ -218,9 +237,6 @@ def plan_mvp2b(
     _atomic_text(out_dir / "candidate.raw.txt", final_text)
     plan_path = out_dir / "plan.validated.json"
     atomic_json(plan_path, validated.plan.model_dump(mode="json"))
-    # Stale failure diagnostics from an earlier run of the same identity are superseded.
-    for leftover in (out_dir / "attempts").glob("*.raw.txt") if (out_dir / "attempts").exists() else ():
-        leftover.unlink()
 
     manifest = {
         **base_manifest,
@@ -229,7 +245,8 @@ def plan_mvp2b(
         "plan_sha256": sha256_file(plan_path),
         "scene_count": len(validated.plan.scenes),
         "duration_estimate": {
-            key: validated.estimate[key] for key in ("basis", "word_count", "estimated_seconds")
+            key: validated.estimate[key]
+            for key in ("basis", "word_count", "character_count", "estimated_seconds")
         },
         "provenance_stamped": stamped,
         "normalizations": normalizations,

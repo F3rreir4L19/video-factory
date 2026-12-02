@@ -71,6 +71,19 @@ briefing + prompt/schema ── LLM ou edição manual ── CreativePlan JSON 
 
 Geração criativa, validação, aprovação e execução são etapas separadas. Não existe provider remoto obrigatório nem código de LLM no renderer.
 
+MVP2-B automatiza apenas a geração do candidato, de forma opcional e parando antes do recibo:
+
+```text
+briefing.md ── prompt (briefing = dado cercado) ── PlannerProvider ── texto bruto NÃO CONFIÁVEL
+   (manual-import | openai-compatible)                │
+        parse JSON estrito ── carimbo de proveniência ── CreativePlan + catálogo
+                                                       ▼
+            build/mvp2b/<run_id>/ plan.validated.json + manifest.json (hashes)  → VALIDATED_NOT_APPROVED
+                                                       │  (prepare-mvp2a → revisão humana → approve-mvp2a → run-mvp2a)
+```
+
+Detalhes, limites e decisões: `docs/mvp2b/DECISIONS.md`.
+
 ## Componentes
 
 - `models.py`: contratos v1.0, v1.1 e `P1BSceneSpec` v1.2 estritos e fechados. A camada de dados não aceita código.
@@ -90,6 +103,8 @@ Geração criativa, validação, aprovação e execução são etapas separadas.
 - `library/assets/catalog.json`: registro fechado de assets procedurais próprios com versão, origem, licença e compatibilidade.
 - `CreativePlan` 2.0: contrato aditivo de briefing, público, roteiro, cenas, intenções, assets, movimentos e proveniência.
 - `renderer/src/video.tsx`: seis templates narrativos internos; o plano seleciona enums, nunca componentes.
+- `capabilities.py`: catálogo de capacidades derivado dos contratos reais (sem segunda lista); snapshot em `docs/mvp2b/capabilities.json`.
+- `planner/` e `pipeline_mvp2b.py`: fronteira de planejamento (provider texto→texto, parse estrito, carimbo de proveniência, ≤2 correções, artefatos atômicos/hashados, cache validado fisicamente). Nunca emite recibo nem renderiza.
 
 ## Idempotência e recuperação
 
@@ -103,5 +118,5 @@ Falhas `RUNNING`/`FAILED` nunca são cache. `--fail-after STEP` encerra com cód
 
 O Python conhece apenas a interface do renderer. Remotion roda por CLI headless e Chromium explícito, portanto a mesma composição é portável a Linux/VPS/Docker; esta fase não provisiona VPS. FFmpeg e Chromium são dependências do host. Assets visuais são CSS/SVG próprios e texto do fixture, evitando licenças de mídia externas.
 
-Não há abstrações de fila, serviços, usuários, credenciais, rede de produção ou execução arbitrária. LLMProviders futuros permanecem uma fronteira documentada, não uma integração remota nesta fase.
+Não há abstrações de fila, serviços, usuários, rede de produção ou execução arbitrária. No MVP2-B existe uma fronteira `PlannerProvider` com adaptador opcional OpenAI-compatível (biblioteca padrão; chave só por variável de ambiente; endpoints fora do loopback exigem `--allow-remote` e https). Sua integração real **não foi exercitada** (NOT_DONE).
 

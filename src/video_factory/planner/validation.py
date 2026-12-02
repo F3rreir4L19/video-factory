@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -18,15 +17,19 @@ from .base import (
     PlannerError,
 )
 
-# Heuristic calibrated on fixtures/mvp2a-first-story.json (suspense profile, pf_dora):
-# 360 narrated words rendered to 165.952 s at effective speed 0.88 (EVIDENCE.md).
-# It is an ADVISORY estimate used for warnings only; the real duration is only known
-# after TTS in the render step, which enforces 120-180 s independently.
-CALIBRATION_SECONDS_PER_WORD = 165.952 / 360
+# ADVISORY heuristic, calibrated on two measured Kokoro runs (pf_dora, suspense, speed 0.88):
+#   fixtures/mvp2a-first-story.json  2202 chars -> 144.57 s raw speech -> 165.952 s final video
+#   docs/mvp2b/demo/candidate.json   2072 chars -> 132.95 s raw speech
+# Speech time tracks characters (2.3% apart between the two) far better than words (11.8%).
+# The per-scene overhead (lead/trail safety, pauses, overlaps) was taken from the fixture's
+# final video: (165.952 - 144.57) / 14 scenes. Two data points are weak evidence; this only
+# produces warnings. The real duration is known after TTS in the render step, which enforces
+# 120-180 s independently.
+CALIBRATION_SECONDS_PER_CHAR = (144.57 / 2202 + 132.95 / 2072) / 2
+CALIBRATION_SCENE_OVERHEAD_SECONDS = (165.952 - 144.57) / 14
 CALIBRATION_EFFECTIVE_SPEED = 0.88
 DURATION_BOUNDS = (120.0, 180.0)
 
-_FENCE = re.compile(r"\A\s*```[A-Za-z0-9_-]*\s*\n(?P<body>.*)\n\s*```\s*\Z", re.DOTALL)
 
 
 class CandidateFormatError(PlannerError):
@@ -54,15 +57,25 @@ def _reject_constant(name: str) -> Any:
     raise ValueError(f"non-finite number {name} is not valid JSON")
 
 
+def _strip_single_fence(text: str) -> str | None:
+    """Linear-time removal of one surrounding ``` fence (no regex: avoids ReDoS)."""
+    lines = text.strip().splitlines()
+    if len(lines) < 3 or not lines[0].startswith("```") or lines[-1].strip() != "```":
+        return None
+    if lines[0][3:].strip().replace("-", "").replace("_", "").isalnum() or lines[0].strip() == "```":
+        return "\n".join(lines[1:-1])
+    return None
+
+
 def parse_candidate(text: str) -> Parsed:
     """Parse untrusted text as one strict JSON object. Never evaluates anything."""
     if len(text.encode("utf-8")) > MAX_CANDIDATE_BYTES:
         raise CandidateFormatError(f"candidate exceeds {MAX_CANDIDATE_BYTES} bytes")
     normalizations: list[str] = []
     body = text
-    fenced = _FENCE.match(text)
-    if fenced:
-        body = fenced.group("body")
+    stripped = _strip_single_fence(text)
+    if stripped is not None:
+        body = stripped
         normalizations.append("stripped_markdown_fence")
     try:
         data = json.loads(
@@ -98,6 +111,9 @@ def stamp_provenance(
     if automatic_planner is not None:
         wanted["planner"], wanted["planner_version"] = automatic_planner
         wanted["created_date"] = created_date
+    elif metadata.get("planner") == PlannerKind.OPENAI_COMPATIBLE.value:
+        # Reserved for the adapter: an imported file must not claim an LLM adapter ran.
+        wanted["planner"] = PlannerKind.MANUAL_ASSISTED.value
     changes = []
     for key, value in wanted.items():
         if metadata.get(key) != value:
@@ -124,16 +140,15 @@ def estimate_duration(plan: CreativePlan) -> dict[str, Any]:
     direction = plan.video.narration_direction
     speed = direction.desired_speed or round(plan.voice.speed * PROFILE_SPEEDS[direction.profile], 6)
     scale = CALIBRATION_EFFECTIVE_SPEED / speed
-    words = sum(len(scene.narration.split()) for scene in plan.scenes)
-    estimate = round(words * CALIBRATION_SECONDS_PER_WORD * scale, 1)
     per_scene = [
-        round(len(scene.narration.split()) * CALIBRATION_SECONDS_PER_WORD * scale, 1)
-        for scene in plan.scenes
+        round(len(scene.narration) * CALIBRATION_SECONDS_PER_CHAR * scale, 1) for scene in plan.scenes
     ]
+    overhead = len(plan.scenes) * CALIBRATION_SCENE_OVERHEAD_SECONDS
     return {
-        "basis": "heuristic calibrated on mvp2a-first-story; not a measurement",
-        "word_count": words,
-        "estimated_seconds": estimate,
+        "basis": "heuristic calibrated on two measured Kokoro runs (characters + per-scene overhead); not a measurement",
+        "word_count": sum(len(scene.narration.split()) for scene in plan.scenes),
+        "character_count": sum(len(scene.narration) for scene in plan.scenes),
+        "estimated_seconds": round(sum(per_scene) + overhead, 1),
         "per_scene_seconds": per_scene,
         "scene_ceiling_seconds": plan.video.timing.max_scene_duration_seconds,
     }

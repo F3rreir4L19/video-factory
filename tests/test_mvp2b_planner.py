@@ -80,7 +80,7 @@ class FakeProvider:
         self.requests: list[PlanRequest] = []
 
     def describe(self) -> dict:
-        return {"provider": "fake", "n": len(self.outputs)}
+        return {"provider": "fake"}
 
     def planner_version(self) -> str:
         return "fake-model.1"
@@ -275,8 +275,8 @@ def test_oversized_or_non_utf8_inputs_are_refused(root: Path, tmp_path: Path) ->
     big_candidate = tmp_path / "big.json"
     big_candidate.write_text(" " * (MAX_CANDIDATE_BYTES + 10), encoding="utf-8")
     ok = write(tmp_path / "ok.md", BRIEFING)
-    with pytest.raises(PlanGenerationError):
-        plan_mvp2b(root, ok, ManualImportProvider(big_candidate))
+    with pytest.raises(PlannerError, match="exceeds"):  # refused at the single read, before any run
+        ManualImportProvider(big_candidate)
 
 
 def test_missing_catalog_fails_closed(tmp_path: Path, briefing: Path) -> None:
@@ -394,11 +394,11 @@ def test_automatic_provenance_is_stamped_and_originality_is_never_forged(root: P
     undeclared = copy.deepcopy(base_plan())
     del undeclared["metadata"]["originality_declaration"]
     with pytest.raises(PlanGenerationError):
-        plan_mvp2b(root, briefing, FakeProvider([dumps(undeclared)] * 3))
+        plan_mvp2b(root, briefing, FakeProvider([dumps(undeclared)] * 3), force=True)
     no_metadata = copy.deepcopy(base_plan())
     del no_metadata["metadata"]
     with pytest.raises(PlanGenerationError):
-        plan_mvp2b(root, briefing, FakeProvider([dumps(no_metadata)] * 3))
+        plan_mvp2b(root, briefing, FakeProvider([dumps(no_metadata)] * 3), force=True)
 
 
 def test_short_script_produces_duration_warning_not_a_hard_failure(root: Path, briefing: Path) -> None:
@@ -693,3 +693,168 @@ def test_repository_contains_no_hardcoded_credentials() -> None:
         for path in (SOURCE / base).rglob("*"):
             if path.is_file() and path.suffix in {".py", ".md", ".json", ".txt"} and path.name != "test_mvp2b_planner.py":
                 assert not pattern.search(path.read_text(encoding="utf-8", errors="ignore")), path
+
+
+# --- regressions from the independent security review ------------------------------------
+
+def test_fence_stripping_is_linear_time_not_redos() -> None:
+    started = time.monotonic()
+    for hostile in ("```\n" + "\n" * 200000 + "x", "```\n" + "\n \t" * 80000 + "x", "```json\n" + "{" * 200000):
+        with pytest.raises(CandidateFormatError):
+            parse_candidate(hostile)
+    assert time.monotonic() - started < 3
+    assert parse_candidate('```\n{"a": 1}\n```').data == {"a": 1}
+    with pytest.raises(CandidateFormatError):  # unterminated fence is not silently accepted
+        parse_candidate('```json\n{"a": 1}')
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [ValueError("boom"), RecursionError("deep"), KeyError("x"), "\ud800{"],
+    ids=["value-error", "recursion", "key-error", "lone-surrogate"],
+)
+def test_any_provider_misbehaviour_still_leaves_a_failed_manifest(root: Path, briefing: Path, failure: Any) -> None:
+    with pytest.raises(PlanGenerationError) as error:
+        plan_mvp2b(root, briefing, FakeProvider([failure]))
+    manifest = json.loads(error.value.manifest_path.read_text(encoding="utf-8"))
+    assert manifest["status"] == "FAILED" and manifest["attempts"]
+    assert not (error.value.manifest_path.parent / "plan.validated.json").exists()
+
+
+def test_malformed_http_and_bad_ports_fail_cleanly(root: Path, briefing: Path) -> None:
+    import socket
+
+    with pytest.raises(PlannerError, match="port"):
+        OpenAICompatibleProvider(base_url="http://localhost:abc/v1", model="m")
+    server = socket.socket()
+    server.bind(("127.0.0.1", 0))
+    server.listen(1)
+
+    def garbage() -> None:
+        connection, _ = server.accept()
+        connection.recv(65536)
+        connection.sendall(b"NOT HTTP AT ALL\r\n\r\n")
+        connection.close()
+
+    threading.Thread(target=garbage, daemon=True).start()
+    provider = OpenAICompatibleProvider(
+        base_url=f"http://127.0.0.1:{server.getsockname()[1]}/v1", model="m", timeout_seconds=3
+    )
+    with pytest.raises(PlanGenerationError, match="provider"):
+        plan_mvp2b(root, briefing, provider)
+    server.close()
+
+
+def test_deeply_nested_provider_body_and_surrogate_content_are_provider_errors(root: Path, briefing: Path, stub_factory) -> None:
+    stub = stub_factory(lambda h, b, n: reply(h, b"[" * 200000))
+    with pytest.raises(PlanGenerationError, match="chat/completions shape"):
+        plan_mvp2b(root, briefing, adapter(stub))
+    stub2 = stub_factory(
+        lambda h, b, n: reply(h, b'{"choices":[{"message":{"content":"\\ud800{"},"finish_reason":"stop"}]}')
+    )
+    with pytest.raises(PlanGenerationError, match="UTF-8"):
+        plan_mvp2b(root, briefing, adapter(stub2))
+
+
+def test_slow_drip_response_hits_total_deadline(root: Path, briefing: Path, stub_factory) -> None:
+    def drip(handler, body, n):
+        handler.send_response(200)
+        handler.send_header("Content-Length", "100000")
+        handler.end_headers()
+        try:
+            for _ in range(20):
+                handler.wfile.write(b"x" * 10)
+                handler.wfile.flush()
+                time.sleep(0.4)
+        except OSError:
+            pass
+
+    stub = stub_factory(drip)
+    started = time.monotonic()
+    with pytest.raises(PlanGenerationError, match="timed out"):
+        plan_mvp2b(root, briefing, adapter(stub, timeout_seconds=1))
+    assert time.monotonic() - started < 3.5
+
+
+def test_finish_reason_is_bounded_in_manifest(root: Path, briefing: Path, stub_factory) -> None:
+    stub = stub_factory(lambda h, b, n: reply(h, completion(dumps(base_plan()), finish="x" * 100000)))
+    result = plan_mvp2b(root, briefing, adapter(stub))
+    manifest = json.loads(Path(result["manifest"]).read_text(encoding="utf-8"))
+    assert len(manifest["attempts"][0]["provider_meta"]["finish_reason"]) <= 32
+
+
+def test_failed_forced_rerun_removes_stale_success_artifacts(root: Path, briefing: Path) -> None:
+    good = plan_mvp2b(root, briefing, FakeProvider([dumps(base_plan())]), force=True)
+    run_dir = Path(good["manifest"]).parent
+    assert (run_dir / "plan.validated.json").exists()
+    with pytest.raises(PlanGenerationError):
+        plan_mvp2b(root, briefing, FakeProvider([ProviderError("down")]), force=True)
+    assert json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))["status"] == "FAILED"
+    for name in ("plan.validated.json", "candidate.raw.txt", "prompt.json", "briefing.md"):
+        assert not (run_dir / name).exists(), f"stale {name} survived a failed run"
+
+    with pytest.raises(PlanGenerationError):
+        plan_mvp2b(root, briefing, FakeProvider(["not json"] * 3), force=True)
+    assert len(list((run_dir / "attempts").glob("*.raw.txt"))) == 3
+    with pytest.raises(PlanGenerationError):
+        plan_mvp2b(root, briefing, FakeProvider(["not json", ProviderError("down")]), force=True)
+    assert len(list((run_dir / "attempts").glob("*.raw.txt"))) == 1, "stale attempt files must be cleared"
+
+
+def test_cache_manifest_is_validated_not_trusted(root: Path, briefing: Path, tmp_path: Path) -> None:
+    provider = ManualImportProvider(write(tmp_path / "c.json", base_plan()))
+    first = plan_mvp2b(root, briefing, provider)
+    run_dir = Path(first["manifest"]).parent
+    original = (run_dir / "manifest.json").read_text(encoding="utf-8")
+
+    def tampered(mutator) -> str:
+        data = json.loads(original)
+        mutator(data)
+        (run_dir / "manifest.json").write_text(json.dumps(data), encoding="utf-8")
+        outcome = plan_mvp2b(root, briefing, provider)["cache"]
+        (run_dir / "manifest.json").write_text(original, encoding="utf-8")
+        return outcome
+
+    outside = tmp_path / "outside.txt"
+    outside.write_text("x", encoding="utf-8")
+
+    def escape(data: dict) -> None:
+        data["artifacts"]["briefing.md"] = {
+            "path": "../../../outside.txt", "sha256": sha256_file(outside), "bytes": 1,
+        }
+
+    assert tampered(escape) == "MISS"
+    assert tampered(lambda d: d.update(plan_sha256="0" * 64)) == "MISS"
+    assert tampered(lambda d: d.update(run_id="other")) == "MISS"
+    assert tampered(lambda d: d["artifacts"]["prompt.json"].pop("path")) == "MISS"
+    (run_dir / "manifest.json").write_text("[]", encoding="utf-8")
+    assert plan_mvp2b(root, briefing, provider)["cache"] == "MISS"
+
+
+def test_manual_import_cannot_claim_the_llm_adapter_planner(root: Path, briefing: Path, tmp_path: Path) -> None:
+    claiming = copy.deepcopy(base_plan())
+    claiming["metadata"]["planner"] = "openai_compatible"
+    result = plan_mvp2b(root, briefing, ManualImportProvider(write(tmp_path / "c.json", claiming)))
+    plan = json.loads(Path(result["plan"]).read_text(encoding="utf-8"))
+    manifest = json.loads(Path(result["manifest"]).read_text(encoding="utf-8"))
+    assert plan["metadata"]["planner"] == "manual_assisted" and manifest["llm_generated"] is False
+    assert any(i["field"] == "metadata.planner" for i in manifest["provenance_stamped"])
+    other = copy.deepcopy(base_plan())
+    other["metadata"]["planner"] = "chatgpt"  # a human pasting into a product stays allowed
+    other_result = plan_mvp2b(root, briefing, ManualImportProvider(write(tmp_path / "d.json", other)))
+    assert json.loads(Path(other_result["plan"]).read_text(encoding="utf-8"))["metadata"]["planner"] == "chatgpt"
+
+
+def test_recorded_hashes_describe_the_bytes_actually_used(root: Path, briefing: Path, tmp_path: Path) -> None:
+    candidate = write(tmp_path / "c.json", base_plan())
+    original_text = candidate.read_text(encoding="utf-8")
+    provider = ManualImportProvider(candidate)
+    candidate.write_text("{}", encoding="utf-8")  # concurrent writer after the single read
+    result = plan_mvp2b(root, briefing, provider)
+    run_dir = Path(result["manifest"]).parent
+    assert (run_dir / "candidate.raw.txt").read_text(encoding="utf-8") == original_text
+    manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
+    import hashlib
+
+    assert manifest["provider"]["candidate_sha256"] == hashlib.sha256(original_text.encode()).hexdigest()
+    assert manifest["attempts"][0]["raw_sha256"] == manifest["provider"]["candidate_sha256"]
