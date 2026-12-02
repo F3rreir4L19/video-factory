@@ -4,6 +4,7 @@ import hashlib
 import http.client
 import ipaddress
 import json
+import math
 import time
 import os
 import re
@@ -92,10 +93,18 @@ def is_loopback_host(host: str) -> bool:
         return False
 
 
+def canonical_host(base_url: str) -> str:
+    """Lowercase host without the root-label dot, so spelling variants compare equal."""
+    return (urlsplit(base_url).hostname or "").lower().rstrip(".")
+
+
 def validate_base_url(base_url: str, allow_remote: bool) -> str:
     parts = urlsplit(base_url)
     if parts.scheme not in {"http", "https"} or not parts.hostname:
         raise PlannerError("base URL must be http(s) with a host")
+    if not parts.hostname.isascii():
+        # IDNA resolvers map e.g. U+3002 to '.', so non-ASCII hosts could dodge host-based policy
+        raise PlannerError("base URL host must be ASCII")
     try:
         parts.port  # noqa: B018 - raises ValueError for a non-numeric/out-of-range port
     except ValueError:
@@ -110,6 +119,50 @@ def validate_base_url(base_url: str, allow_remote: bool) -> str:
         if parts.scheme != "https":
             raise PlannerError("remote planner endpoints must use https")
     return base_url.rstrip("/")
+
+
+OPENROUTER_HOST = "openrouter.ai"
+MAX_CATALOG_BYTES = 4 * 1024 * 1024
+_FREE_MODEL = re.compile(r"[A-Za-z0-9._-]{1,60}/[A-Za-z0-9._-]{1,80}:free")
+_HTTP_REASONS = {
+    400: "bad request",
+    401: "authentication failed",
+    402: "payment required; not a free request",
+    403: "forbidden",
+    404: "endpoint or model not found",
+    408: "upstream timeout",
+    429: "rate limited",
+}
+
+
+def is_openrouter(base_url: str) -> bool:
+    host = canonical_host(base_url)
+    return host == OPENROUTER_HOST or host.endswith("." + OPENROUTER_HOST)
+
+
+def enforce_free_only(base_url: str, model: str) -> None:
+    """OpenRouter is only authorized for explicit ``:free`` models: no router, no fallback.
+
+    ``openrouter/free`` (a router) and bare ids (paid) are refused; we also send a single
+    ``model`` and never a ``models`` fallback list, so a request cannot silently go paid.
+    """
+    if not is_openrouter(base_url):
+        return
+    if not _FREE_MODEL.fullmatch(model):
+        raise PlannerError("openrouter.ai is authorized only for explicit '<vendor>/<model>:free' models")
+
+
+def _is_zero_price(value: Any) -> bool:
+    if isinstance(value, bool):
+        return False
+    try:
+        return float(value) == 0.0
+    except (TypeError, ValueError):
+        return False
+
+
+def _bounded_int(value: Any) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) and 0 <= value < 10**12 else None
 
 
 class OpenAICompatibleProvider:
@@ -147,12 +200,18 @@ class OpenAICompatibleProvider:
         if not 0 <= temperature <= 2:
             raise PlannerError("temperature must be between 0 and 2")
         self.base_url = validate_base_url(base_url, allow_remote)
+        enforce_free_only(self.base_url, model)
         self.model = model
         self.api_key_env = api_key_env
         self.timeout_seconds = timeout_seconds
         self.max_output_tokens = max_output_tokens
         self.temperature = temperature
         self.json_mode = json_mode
+        self.last_preflight: dict[str, Any] | None = None
+
+    @property
+    def requires_api_key(self) -> bool:
+        return not is_loopback_host(urlsplit(self.base_url).hostname or "")
 
     def describe(self) -> dict[str, Any]:
         parts = urlsplit(self.base_url)
@@ -180,8 +239,42 @@ class OpenAICompatibleProvider:
             messages.append({"role": "user", "content": correction_prompt(request.correction.errors)})
         return messages
 
+    def _opener(self) -> urllib.request.OpenerDirector:
+        handlers: list[Any] = [_NoRedirect()]
+        if is_loopback_host(urlsplit(self.base_url).hostname or ""):
+            handlers.append(urllib.request.ProxyHandler({}))
+        return urllib.request.build_opener(*handlers)
+
+    @staticmethod
+    def _read_bounded(response: Any, limit: int, deadline: float) -> bytes:
+        chunks: list[bytes] = []
+        received = 0
+        while True:
+            if time.monotonic() > deadline:
+                raise TimeoutError
+            chunk = response.read1(65536)
+            if not chunk:
+                return b"".join(chunks)
+            received += len(chunk)
+            if received > limit:
+                raise ProviderError(f"provider response exceeds {limit} bytes")
+            chunks.append(chunk)
+
+    def _http_failure(self, error: urllib.error.HTTPError, key: str) -> ProviderError:
+        reason = _HTTP_REASONS.get(error.code) or ("upstream server error" if error.code >= 500 else "rejected")
+        message = f"provider returned HTTP {error.code} ({reason})"
+        retry_after = error.headers.get("Retry-After") if error.headers else None
+        if error.code == 429 and retry_after and retry_after.isascii() and retry_after.isdigit() and len(retry_after) <= 6 and int(retry_after) <= 86400:
+            message += f"; retry after {int(retry_after)}s"
+        return ProviderError(self._redact(message, key))
+
     def generate(self, request: PlanRequest) -> RawCandidate:
         key = os.environ.get(self.api_key_env, "")
+        if not key and self.requires_api_key:
+            # A keyless remote call can only fail; do not spend a request to learn that.
+            raise ProviderError(f"api key environment variable {self.api_key_env} is not set")
+        if self.last_preflight is None:
+            self.last_preflight = self.preflight()  # openrouter.ai: proves zero price before any POST
         payload: dict[str, Any] = {
             "model": self.model,
             "messages": self._messages(request),
@@ -200,30 +293,15 @@ class OpenAICompatibleProvider:
             headers=headers,
             method="POST",
         )
-        handlers: list[Any] = [_NoRedirect()]
-        if is_loopback_host(urlsplit(self.base_url).hostname or ""):
-            handlers.append(urllib.request.ProxyHandler({}))
-        opener = urllib.request.build_opener(*handlers)
-        deadline = time.monotonic() + self.timeout_seconds
+        started = time.monotonic()
+        deadline = started + self.timeout_seconds
         try:
-            with opener.open(http_request, timeout=self.timeout_seconds) as response:
-                chunks: list[bytes] = []
-                received = 0
-                while True:
-                    if time.monotonic() > deadline:
-                        raise TimeoutError
-                    chunk = response.read1(65536)
-                    if not chunk:
-                        break
-                    received += len(chunk)
-                    if received > MAX_RESPONSE_BYTES:
-                        raise ProviderError(f"provider response exceeds {MAX_RESPONSE_BYTES} bytes")
-                    chunks.append(chunk)
-                body = b"".join(chunks)
+            with self._opener().open(http_request, timeout=self.timeout_seconds) as response:
+                body = self._read_bounded(response, MAX_RESPONSE_BYTES, deadline)
         except ProviderError:
             raise
         except urllib.error.HTTPError as error:
-            raise ProviderError(self._redact(f"provider returned HTTP {error.code}", key)) from None
+            raise self._http_failure(error, key) from None
         except (TimeoutError, socket.timeout):
             raise ProviderError(f"provider timed out after {self.timeout_seconds:g}s") from None
         except urllib.error.URLError as error:
@@ -231,20 +309,89 @@ class OpenAICompatibleProvider:
             raise ProviderError(f"provider network error ({reason})") from None
         except (OSError, http.client.HTTPException, ValueError) as error:
             raise ProviderError(f"provider I/O error ({type(error).__name__})") from None
-        return self._extract(body)
+        return self._extract(body, latency_seconds=time.monotonic() - started)
+
+    def preflight(self, *, timeout_seconds: float = 30.0) -> dict[str, Any]:
+        """Validate configuration without spending a completion and without the API key.
+
+        For openrouter.ai this reads the public model catalog and proves the model is
+        listed with zero price on every axis. Other endpoints only get a key-presence check.
+        """
+        report: dict[str, Any] = {
+            "model": self.model,
+            "api_key_env": self.api_key_env,
+            "api_key_present": bool(os.environ.get(self.api_key_env)),  # never the value
+        }
+        if not is_openrouter(self.base_url):
+            return {**report, "catalog_checked": False}
+        request = urllib.request.Request(
+            f"{self.base_url}/models", headers={"Accept": "application/json"}, method="GET"
+        )  # deliberately no Authorization header
+        deadline = time.monotonic() + timeout_seconds
+        try:
+            with self._opener().open(request, timeout=timeout_seconds) as response:
+                body = self._read_bounded(response, MAX_CATALOG_BYTES, deadline)
+            entries = json.loads(body.decode("utf-8"))["data"]
+            if not isinstance(entries, list):
+                raise TypeError
+        except ProviderError:
+            raise
+        except urllib.error.HTTPError as error:
+            raise self._http_failure(error, "") from None
+        except (TimeoutError, socket.timeout):
+            raise ProviderError("model catalog request timed out") from None
+        except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError, RecursionError) as error:
+            raise ProviderError(f"model catalog unavailable ({type(error).__name__})") from None
+        entry = next((item for item in entries if isinstance(item, dict) and item.get("id") == self.model), None)
+        if entry is None:
+            raise PlannerError("model is not listed in the public OpenRouter catalog")
+        pricing = entry.get("pricing")
+        if (
+            not isinstance(pricing, dict)
+            or not {"prompt", "completion"} <= set(pricing)
+            or not all(_is_zero_price(v) for v in pricing.values())
+        ):
+            raise PlannerError("model is not zero-priced in the public OpenRouter catalog")
+        supported = entry.get("supported_parameters")
+        supported = [item for item in supported if isinstance(item, str)] if isinstance(supported, list) else []
+        if self.json_mode and "response_format" not in supported:
+            raise PlannerError("model does not advertise response_format support; use --no-json-mode")
+        top = entry.get("top_provider")
+        top = top if isinstance(top, dict) else {}
+        return {
+            **report,
+            "catalog_checked": True,
+            "zero_priced": True,
+            "pricing_fields": sorted(str(name)[:40] for name in pricing)[:20],
+            "context_length": _bounded_int(entry.get("context_length")),
+            "max_completion_tokens": _bounded_int(top.get("max_completion_tokens")),
+            "response_format_supported": "response_format" in supported,
+        }
 
     @staticmethod
     def _redact(message: str, key: str) -> str:
         return message.replace(key, "[REDACTED]") if key else message
 
     @staticmethod
-    def _extract(body: bytes) -> RawCandidate:
+    def _extract(body: bytes, *, latency_seconds: float = 0.0) -> RawCandidate:
         try:
             decoded = json.loads(body.decode("utf-8"))
+            if not isinstance(decoded, dict):
+                raise TypeError
+            if "error" in decoded and "choices" not in decoded:
+                error = decoded["error"]
+                code = error.get("code") if isinstance(error, dict) else None
+                raise ProviderError(
+                    f"provider reported an error in a 200 response (code={code if isinstance(code, int) else 'n/a'})"
+                )
             choice = decoded["choices"][0]
             content = choice["message"]["content"]
+        except ProviderError:
+            raise
         except (ValueError, KeyError, IndexError, TypeError, RecursionError):
             raise ProviderError("provider response does not match chat/completions shape") from None
+        if choice.get("finish_reason") == "error":
+            raise ProviderError("provider ended the generation with finish_reason=error")
         if not isinstance(content, str) or not content.strip():
             raise ProviderError("provider returned empty content")
         try:
@@ -254,12 +401,25 @@ class OpenAICompatibleProvider:
         if choice.get("finish_reason") == "length":
             raise ProviderError("provider output was truncated (finish_reason=length)")
         usage = decoded.get("usage") if isinstance(decoded.get("usage"), dict) else {}
-        meta = {
+        cost = usage.get("cost")
+        has_cost = cost is not None
+        if has_cost:
+            if isinstance(cost, bool) or not isinstance(cost, (int, float)) or not math.isfinite(cost) or cost < 0:
+                raise ProviderError("provider reported an invalid cost value")
+            if cost > 0:
+                raise ProviderError("provider reported a non-zero cost; free-only policy violated")
+        response_model = decoded.get("model")
+        meta: dict[str, Any] = {
             "finish_reason": str(choice.get("finish_reason"))[:32],
+            "latency_seconds": round(latency_seconds, 3),
             "usage": {
                 name: usage[name]
                 for name in ("prompt_tokens", "completion_tokens", "total_tokens")
-                if isinstance(usage.get(name), int)
+                if isinstance(usage.get(name), int) and not isinstance(usage.get(name), bool)
             },
         }
+        if isinstance(response_model, str) and re.fullmatch(r"[A-Za-z0-9._:/@-]{1,100}", response_model):
+            meta["response_model"] = response_model
+        if has_cost:
+            meta["cost"] = cost
         return RawCandidate(text=content, meta=meta)

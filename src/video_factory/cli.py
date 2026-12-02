@@ -28,6 +28,35 @@ def default_root() -> Path:
     return Path(__file__).resolve().parents[2]
 
 
+def add_openai_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--base-url", default=os.environ.get("VF_PLANNER_BASE_URL"))
+    parser.add_argument("--model", default=os.environ.get("VF_PLANNER_MODEL"))
+    parser.add_argument("--api-key-env", default="VF_PLANNER_API_KEY", help="NAME of the env var holding the key")
+    parser.add_argument("--allow-remote", action="store_true", help="permit non-loopback https endpoints (may incur cost)")
+    parser.add_argument("--timeout", type=float, default=120.0)
+    parser.add_argument("--max-output-tokens", type=int, default=8192)
+    parser.add_argument("--temperature", type=float, default=0.7)
+    parser.add_argument("--no-json-mode", action="store_true")
+
+
+def build_openai_provider(args: argparse.Namespace) -> OpenAICompatibleProvider:
+    if not args.base_url or not args.model:
+        raise RuntimeError(
+            "openai-compatible needs --base-url and --model "
+            "(or VF_PLANNER_BASE_URL / VF_PLANNER_MODEL)"
+        )
+    return OpenAICompatibleProvider(
+        base_url=args.base_url,
+        model=args.model,
+        api_key_env=args.api_key_env,
+        allow_remote=args.allow_remote,
+        timeout_seconds=args.timeout,
+        max_output_tokens=args.max_output_tokens,
+        temperature=args.temperature,
+        json_mode=not args.no_json_mode,
+    )
+
+
 def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(prog="video-factory")
     subcommands = root.add_subparsers(dest="command", required=True)
@@ -107,16 +136,15 @@ def parser() -> argparse.ArgumentParser:
     plan.add_argument("--briefing", type=Path, required=True)
     plan.add_argument("--provider", choices=("manual-import", "openai-compatible"), required=True)
     plan.add_argument("--candidate", type=Path, help="manual-import: externally produced CreativePlan JSON")
-    plan.add_argument("--base-url", default=os.environ.get("VF_PLANNER_BASE_URL"))
-    plan.add_argument("--model", default=os.environ.get("VF_PLANNER_MODEL"))
-    plan.add_argument("--api-key-env", default="VF_PLANNER_API_KEY", help="NAME of the env var holding the key")
-    plan.add_argument("--allow-remote", action="store_true", help="permit non-loopback https endpoints (may incur cost)")
-    plan.add_argument("--timeout", type=float, default=120.0)
-    plan.add_argument("--max-output-tokens", type=int, default=8192)
-    plan.add_argument("--temperature", type=float, default=0.7)
-    plan.add_argument("--no-json-mode", action="store_true")
+    add_openai_options(plan)
     plan.add_argument("--max-corrections", type=int, default=2)
     plan.add_argument("--force", action="store_true", help="ignore a valid cached run and call the provider again")
+
+    probe = subcommands.add_parser(
+        "check-planner",
+        help="Validate planner configuration (key presence, free-only catalog proof) without generating",
+    )
+    add_openai_options(probe)
 
     check = subcommands.add_parser(
         "validate-mvp2b",
@@ -225,21 +253,7 @@ def main(argv: list[str] | None = None) -> int:
                     raise RuntimeError("--candidate is required for manual-import")
                 provider = ManualImportProvider(args.candidate)
             else:
-                if not args.base_url or not args.model:
-                    raise RuntimeError(
-                        "openai-compatible needs --base-url and --model "
-                        "(or VF_PLANNER_BASE_URL / VF_PLANNER_MODEL)"
-                    )
-                provider = OpenAICompatibleProvider(
-                    base_url=args.base_url,
-                    model=args.model,
-                    api_key_env=args.api_key_env,
-                    allow_remote=args.allow_remote,
-                    timeout_seconds=args.timeout,
-                    max_output_tokens=args.max_output_tokens,
-                    temperature=args.temperature,
-                    json_mode=not args.no_json_mode,
-                )
+                provider = build_openai_provider(args)
             result = plan_mvp2b(
                 args.project_root,
                 args.briefing,
@@ -247,6 +261,15 @@ def main(argv: list[str] | None = None) -> int:
                 force=args.force,
                 max_corrections=args.max_corrections,
             )
+        elif args.command == "check-planner":
+            probe_provider = build_openai_provider(args)
+            report = probe_provider.preflight()
+            ready = report["api_key_present"] or not probe_provider.requires_api_key
+            result = {"status": "PASS" if ready else "NOT_READY", **report}
+            if not ready:
+                result["reason"] = f"environment variable {args.api_key_env} is not set"
+                print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True), file=sys.stderr)
+                return 1
         elif args.command == "validate-mvp2b":
             result = validate_mvp2b(args.project_root, args.plan)
         elif args.command == "export-schema":
