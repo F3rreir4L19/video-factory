@@ -35,21 +35,27 @@ Introduzir uma fronteira pequena, tipada e testável para geração de candidato
 
 Disponibilizar ao menos um fluxo offline/manual que importa candidato produzido externamente e valida, sem alegar que isso é integração LLM automática. Implementar um adaptador REAL opcional apenas se houver acesso viável e autorizado, sem custos incrementais não aprovados. Avaliar provedores locais ou já autorizados e registrar autenticação, limites e requisitos. Uma assinatura de interface não garante acesso de API. Não embutir chaves; usar ambiente/configuração local ignorada pelo Git. Evitar chamar recursivamente o próprio Claude Code em sua sessão de desenvolvimento para simular um provedor real. Uma chamada real exige evidência rastreável e autorização do usuário caso haja cobrança/consumo significativo; testes mockados NÃO contam como validação de provedor real.
 
-### 3.3 Fluxo do usuário e CLI
+### 3.3 Bloqueios reais do CreativePlan 2.0
+
+A implementação atual não permite qualquer narrativa arbitrária sem ajustes: CreativeProject.desired_duration_seconds é 120–180; o campo metadata.source_briefing é Literal com valor fixo briefing/mvp2a-first-story.md; metadata.prompt_version também é literal fixo; e PlannerKind admite só manual_assisted/chatgpt/gemini/antigravity. Isso precisa ser tratado conscientemente, sem mascarar o bloqueio.
+
+Para permitir briefings reais, é autorizado fazer **a menor evolução compatível necessária** em metadados/proveniência e enum de planejadores. Preferir identificador ou hash opaco, seguro e sem caminhos livres executáveis; não permitir leitura de paths fornecidos pelo modelo. Preservar validação e aceitação de todo fixture/recibo MVP2-A existente, documentar versão de schema e acrescentar testes de compatibilidade. Não flexibilizar o intervalo 120–180 nem tipo de conteúdo sem necessidade explícita. Não inventar equivalência entre provedor da LLM e campo planner preexistente: ajustar com justificativa e evidência.
+
+### 3.4 Fluxo do usuário e CLI
 
 Criar comandos CLI concisos para: receber briefing em arquivo/entrada; selecionar provedor configurado; gerar candidato; validar CreativePlan com o modelo existente e referências de catálogo; persistir JSON bruto e validado com hashes, metadados e mensagens de erro úteis; disponibilizar plano para revisão. O nome exato dos comandos deve seguir o CLI existente. O output de geração fica em build/ por padrão, não modifica fixtures aprovadas nem grava credenciais em Git.
 
 É permitido um mecanismo de até 2 tentativas controladas de correção de JSON inválido, se realmente necessário, sem execução de código e sem substituir revisão humana. Em falha, preservar artefatos de diagnóstico sem segredos, registrar motivo e devolver erro. Não gerar conteúdo novo em execuções de validação somente leitura.
 
-### 3.4 Fronteira de confiança e aprovação
+### 3.5 Fronteira de confiança e aprovação
 
 Todo briefing, saída de LLM, URL referida, metadado ou texto são **dados não confiáveis**. Recusar campos extras, paths livres, código arbitrário, JS/Python/shell, componentes não permitidos, assets inexistentes, URLs remotas e tentativa de burlar limites; manter a allowlist e subprocessos com argumentos estruturados. Não executar instruções embutidas no briefing/roteiro. Limitar tamanhos, duração/quantidade de tentativas e exposição de erros; nenhum segredo em prompts, logs ou fixtures.
 
 Separar geração/validação da emissão de recibos. Não invocar approve-mvp2a nem fabricar 'approved_by' como se fosse revisão humana. Recibos de teste sintéticos são admissíveis somente em testes isolados. Qualquer alteração no JSON continua invalidando o recibo pelo hash. O recibo atual tem identificador textual, **não prova criptograficamente a identidade humana**: documentar a limitação, não representar isso como controle de identidade robusto. Não iniciar render final de plano novo sem recibo emitido por pessoa de fato.
 
-### 3.5 Demonstração mínima
+### 3.6 Demonstração mínima
 
-Preparar um briefing original em português do Brasil para história de 60–120 s, usando apenas capacidades existentes e audio-first, gerando plano compatível com limites reais do contrato. ATENÇÃO: o pipeline MVP2-A existente impõe duração real de 120–180 s; não reduzir o limite silenciosamente para satisfazer o demo. Escolher uma demonstração apenas de planejamento de 60–120 s, OU um render de 120–180 s devidamente aprovado, deixando explícita a diferença. Não aprovar automaticamente. Se não houver provedor LLM real autorizado, entregar o fluxo offline e registrar a integração real como NOT_DONE, sem chamar o MVP2-B inteiro de PASS.
+Preparar briefing original em português do Brasil para história de 120–180 s, usando apenas capacidades existentes e audio-first, de acordo com CreativePlan 2.0. Não reduzir os limites de duração por conveniência. Registrar o briefing, o candidato bruto, o plano validado e os hashes. Render de novo plano somente após aprovação humana efetiva. Não aprovar automaticamente. Se não houver provedor LLM real autorizado, entregar o fluxo offline e registrar a integração real como NOT_DONE, sem chamar o MVP2-B inteiro de PASS.
 
 ## 4. QA e segurança
 
