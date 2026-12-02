@@ -45,11 +45,24 @@
 - [x] manifesto, relatório, instruções, QA e cache por variante
 - [ ] escolha humana de voz
 - [ ] escolha humana de perfil
-- [ ] escolha humana de posicionamento audiovisual
+- [x] escolha humana de posicionamento audiovisual: audio-first para histórias, sem alterar defaults históricos
 
-## Antes de qualquer MVP2
+## MVP2-A — primeira produção criativa assistida
 
-Requer aceite explícito do proprietário. Itens candidatos, não autorizados nesta fase:
+- [x] contrato `CreativePlan` 2.0 e schema versionado, mantendo schemas históricos
+- [x] prompt reutilizável para ChatGPT/Gemini/Antigravity
+- [x] validação separada, recibo de aprovação por hash e execução recusando plano alterado
+- [x] catálogo procedural com IDs, categoria, origem, licença, versão e compatibilidade
+- [x] seis templates narrativos e seis movimentos/presets allowlisted
+- [x] história original pt-BR com 14 cenas, 360 palavras e estrutura narrativa completa
+- [x] vídeo 165,952 s, 1080×1920/30, Kokoro determinístico, captions e audio-first −4 frames
+- [x] QA técnico, decode integral, cache no-op, corrupção física e retomada por failpoint
+- [x] documentação, relatório técnico, evidência e checklist humano
+- [ ] aprovação humana de voz, narrativa, ritmo, captions e visual do vídeo completo
+
+## Depois do MVP2-A
+
+MVP2-B/C/D/E não estão autorizados. Itens candidatos:
 
 - troca definitiva de voz ou modelo sem o review humano do P1-A;
 - promover MFA/WhisperX a default sem gold set pt-BR;
@@ -57,5 +70,5 @@ Requer aceite explícito do proprietário. Itens candidatos, não autorizados ne
 - empacotamento Docker e benchmark em VPS;
 - filas, dashboard, n8n, agendador ou publicação.
 
-Não há compromisso de implementar esses itens, e nenhum deles deve entrar silenciosamente no MVP1.
+Não há compromisso de implementar esses itens, e nenhum deles deve entrar silenciosamente no MVP2-A.
 

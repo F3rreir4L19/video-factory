@@ -1,6 +1,14 @@
 # Revisão humana — P1-C
 
-Status: **NOT_DONE**. QA técnico: **PASS**.
+Status de timing: **CONCLUÍDO**. QA técnico: **PASS**. Voz, perfil, captions e naturalidade continuam **NOT_DONE**.
+
+Avaliação humana informada em 2026-12-01:
+
+1. audio-first — preferido;
+2. baseline — segundo;
+3. visual-first — terceiro.
+
+Para histórias narradas, usar provisoriamente audio-first em aproximadamente 133 ms, respeitando frames. As outras estratégias e defaults históricos permanecem disponíveis.
 
 ## 1. Voz
 
@@ -18,7 +26,7 @@ Assista, nesta ordem, aos três MP4s em `video/`: `baseline`, `visual-first`, `a
 
 - voz preferida ou `nenhuma`:
 - perfil preferido ou `nenhum`:
-- timing preferido: baseline / visual-first / audio-first / nenhum:
+- timing preferido: audio-first (registrado); ranking audio-first > baseline > visual-first
 - fala ainda parece abrupta? exemplos:
 - captions aprovadas nas três variantes: sim/não:
 - revisor e data:

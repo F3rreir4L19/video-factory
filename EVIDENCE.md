@@ -330,7 +330,7 @@ O audio-first solicitado em −150 ms foi quantizado ao frame mais próximo em 3
 - falas adjacentes não sobrepostas;
 - captions dentro da timeline e relógio inalterado.
 
-Inspeção visual em 8,62 s no audio-first mostrou `Vento` destacado sobre a cena anterior antes do cue visual, confirmando que captions permanecem sincronizadas quando o áudio antecede a imagem. Aprovação subjetiva: **NOT_DONE**.
+Inspeção visual em 8,62 s no audio-first mostrou `Vento` destacado sobre a cena anterior antes do cue visual, confirmando que captions permanecem sincronizadas quando o áudio antecede a imagem. Avaliação humana posterior classificou audio-first em primeiro, baseline em segundo e visual-first em terceiro; voz, perfil e captions completos continuam **NOT_DONE**.
 
 ## Alteração mínima necessária
 
@@ -346,7 +346,7 @@ Voz, perfil e margem visual-first já eram configuração. Audio-first exigiu se
 | integridade de áudio/captions/duração | PASS |
 | escolha de voz | NOT_DONE |
 | escolha de perfil | NOT_DONE |
-| escolha de timing | NOT_DONE |
+| escolha de timing | audio-first preferido; baseline segundo; visual-first terceiro |
 | regressão MVP1/P1-A/P1-B | PASS |
 
 ## Cache e regressão final P1-C
@@ -358,4 +358,84 @@ Voz, perfil e margem visual-first já eram configuração. Audio-first exigiu se
 - P1-B story `5f830039466b`: nove cache hits, PASS.
 
 Portanto, a regressão MVP1/P1-A/P1-B é **PASS**.
+
+---
+
+# Evidência MVP2-A — primeira produção criativa assistida
+
+Data: 2026-12-01. Resultado técnico: **PASS**. Qualidade humana do vídeo completo: **NOT_DONE**.
+
+## Contrato e fronteiras
+
+- `CreativePlan` 2.0 estrito e schema `schemas/creative-plan-v2.schema.json`;
+- 14 cenas, 360 palavras, roteiro integral e proveniência;
+- prompt reutilizável em `docs/mvp2a/CREATIVE-PLAN-PROMPT.md`;
+- fluxo separado `prepare-mvp2a` → `approve-mvp2a` → `run-mvp2a`;
+- recibo `approvals/mvp2a-first-story.approval.json` ligado ao SHA `b647170969625f755a24c0a9a433702732fc94fe5019f87312e471002836642a`;
+- catálogo com seis assets procedurais próprios, MIT, sem URL ou path no plano;
+- testes rejeitam código, shell, componente, URL, path, provider, template, movimento, asset e timing desconhecidos.
+
+## Vídeo real
+
+```text
+/home/levi/video-factory/build/video/video-factory-mvp2a-mvp2a-first-story.mp4
+SHA-256 cc856d83a1ecd6004cc00c6c34d8bae216e24e38fcfea41bd250df8e173cd8a6
+tamanho 28.771.870 bytes
+duração 165,952 s
+```
+
+`ffprobe` e QA: H.264 `yuv420p`, 1080×1920, 30 FPS, AAC 48 kHz estéreo, `mov_text por`, um stream de vídeo, áudio presente, legenda presente e duração compatível. Decode integral com `ffmpeg -xerror`: **PASS**.
+
+Timeline: 4.978 frames/165,933333 s; 14 offsets audio-first de −0,133333 s; fala não truncada, margens preservadas, transições consistentes e sem sobreposição adjacente. Captions permanecem dentro da fala e da timeline. Diagnóstico bruto → WAV composto → MP4: 14/14 limites preservados.
+
+Oito frames representativos foram inspecionados tecnicamente. Mostram seis famílias de templates, presets distintos, captions queimadas com destaque e conteúdo dentro do quadro. Aceite de estética, ritmo e contraste: **NOT_DONE**, conforme `docs/qa/MVP2A-REVIEW.md`.
+
+## Tempos e recursos
+
+| etapa | tempo |
+|---|---:|
+| TTS determinístico | 147,641 s |
+| render | 688,718 s |
+| mux | 100,118 s |
+| QA | 24,310 s |
+
+Decode adicional: 8,12 s, pico 180.844 KiB, zero swap. Pico de recurso do render completo não foi medido: **NOT_DONE**.
+
+## Recuperação e cache
+
+- failpoint após timing: exit 75 e status `INTERRUPTED`;
+- retomada `bf9b77d7b35d`: cache hits `validate/tts/timing`, executou as seis etapas restantes;
+- sessão ONNX padrão foi identificada como não determinística; adapter v4 fixa seed 0, execução CPU sequencial/determinística e um thread, separa métricas voláteis e remove paths absolutos dos artefatos funcionais;
+- duas sessões curtas independentes retornaram áudio SHA `6cb9eb405008473f439eb132d871c34f645b4b6c698f49fcbb5ee55330abe3b9`, mesmos 85.184 samples e mesmos timings;
+- uma segunda síntese das 14 cenas em `/tmp` retornou 14/14 WAVs, `timings.json` e direction report bit a bit iguais aos do workspace;
+- reconstruções v3 `6ad45bbdc46f` e v4 `983abdce5fb1` retornaram ao mesmo MP4 SHA final;
+- no-op final `24f35f534eb5`: nove cache hits, zero etapas executadas e o mesmo MP4 SHA final;
+- corrupção física: `frame-006833ms.png` reduzido de 473.034 para 17 bytes;
+- recuperação `8230947a7e13`: oito cache hits, somente QA executado; frame restaurado ao SHA `e48d3cbdc6e4fc818fb1cd38d3ddbe7578da251a8a9f3f3f9a7b0a2cf06767ec`; MP4 manteve SHA, tamanho e mtime.
+
+## Matriz de aceite MVP2-A
+
+| requisito | resultado |
+|---|---|
+| briefing → planejamento assistido | PASS: briefing, prompt e fixture original |
+| validação do planejamento | PASS: contrato/schema/testes |
+| aprovação separada e vinculada | PASS técnico; qualidade humana NOT_DONE |
+| planejamento → vídeo real | PASS |
+| narrativa contínua e cenas variadas | PASS estrutural; avaliação humana NOT_DONE |
+| componentes existentes reutilizados | PASS |
+| reprodução/cache/recuperação | PASS |
+| QA técnico integral | PASS |
+| serviço pago adicional obrigatório | PASS: nenhum |
+| autonomia total | NOT_DONE e não declarada |
+
+Relatório detalhado: `docs/mvp2a/TECHNICAL-REPORT.md`.
+
+## Gates finais — 2026-12-02
+
+- `.venv/bin/pytest`: 56 testes, **PASS**;
+- `npm run typecheck`: **PASS**;
+- regressão `.venv/bin/video-factory run-mvp1`, invocação `96c8bfab5f4c`: **PASS**, SHA `204ec3c22bcfbb92973b1de0e1d02cf3f503d43401cba788f91d088ed75a7e2d`;
+- decode integral com `ffmpeg -xerror` do MVP1 e do MVP2-A: **PASS**;
+- no-op MVP2-A `24f35f534eb5`: nove cache hits, nenhuma etapa executada e SHA final preservado;
+- `git diff --check`: **PASS** antes dos commits locais.
 

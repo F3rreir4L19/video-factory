@@ -20,6 +20,8 @@ Todas as amostras de voz usam o mesmo texto, velocidade 1,0 e nenhum perfil alte
 
 O pedido de −150 ms é quantizado ao frame mais próximo em 30 FPS. Nos três casos, QA confirmou decode, duração, limites de áudio, ausência de sobreposição de falas e captions no relógio original.
 
+Avaliação humana posterior classificou audio-first em primeiro, baseline em segundo e visual-first em terceiro. MVP2-A usa −4 frames (−133,333 ms) para a história narrada; P1-B e o runner P1-C não tiveram seus defaults históricos alterados.
+
 ## Reproduzir
 
 ```bash

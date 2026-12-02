@@ -50,6 +50,27 @@ fixture v1.2 ── validação estrita + capabilities
 
 P1-C é um runner experimental isolado. Ele reutiliza áudio, palavras, captions e composição do P1-B story. A timeline experimental move apenas `start_frame`/duração visual; `speech_start_frame`, WAV e timestamps de palavras permanecem idênticos. Captions são uma camada global independente das cenas visuais, permitindo que audio-first mostre a palavra sobre a cena anterior.
 
+MVP2-A adiciona uma fronteira criativa antes do mesmo motor:
+
+```text
+briefing + prompt/schema ── LLM ou edição manual ── CreativePlan JSON não confiável
+                                                     │
+                         Pydantic 2.0 + catálogo─────┤ prepare
+                                                     ▼
+                                         plano validado + SHA-256
+                                                     │ aprovação humana explícita
+                                                     ▼
+                                       recibo ligado ao hash do plano
+                                                     │
+              Kokoro → timeline audio-first → áudio/captions → Remotion procedural
+                                                     │
+                               mux + QA + decode─────┘
+                                                     ▼
+                                      candidato técnico MVP2-A
+```
+
+Geração criativa, validação, aprovação e execução são etapas separadas. Não existe provider remoto obrigatório nem código de LLM no renderer.
+
 ## Componentes
 
 - `models.py`: contratos v1.0, v1.1 e `P1BSceneSpec` v1.2 estritos e fechados. A camada de dados não aceita código.
@@ -65,6 +86,10 @@ P1-C é um runner experimental isolado. Ele reutiliza áudio, palavras, captions
 - `qa.py`: contrato de mídia via ffprobe, duração contra timeline, decodificação completa com `-xerror` e amostras PNG em resolução integral.
 - `audio_diagnostics.py`: compara limites ativos do WAV bruto, WAV composto e áudio decodificado do MP4; prova integridade temporal, não naturalidade perceptual.
 - `experiments_p1c.py`: matriz allowlisted de vozes/perfis e três estratégias temporais, com outputs em `build/p1c-comparison/` e cache físico por variante.
+- `pipeline_mvp2a.py`: valida catálogo/recibo, reutiliza as nove etapas do P1-B e exige duração real de 120–180 s.
+- `library/assets/catalog.json`: registro fechado de assets procedurais próprios com versão, origem, licença e compatibilidade.
+- `CreativePlan` 2.0: contrato aditivo de briefing, público, roteiro, cenas, intenções, assets, movimentos e proveniência.
+- `renderer/src/video.tsx`: seis templates narrativos internos; o plano seleciona enums, nunca componentes.
 
 ## Idempotência e recuperação
 
@@ -78,5 +103,5 @@ Falhas `RUNNING`/`FAILED` nunca são cache. `--fail-after STEP` encerra com cód
 
 O Python conhece apenas a interface do renderer. Remotion roda por CLI headless e Chromium explícito, portanto a mesma composição é portável a Linux/VPS/Docker; esta fase não provisiona VPS. FFmpeg e Chromium são dependências do host. Assets visuais são CSS/SVG próprios e texto do fixture, evitando licenças de mídia externas.
 
-Não há abstrações de fila, serviços, usuários, credenciais, rede de produção ou execução arbitrária; adicioná-las antes de uma necessidade real violaria o escopo do MVP1.
+Não há abstrações de fila, serviços, usuários, credenciais, rede de produção ou execução arbitrária. LLMProviders futuros permanecem uma fronteira documentada, não uma integração remota nesta fase.
 

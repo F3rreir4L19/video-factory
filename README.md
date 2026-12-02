@@ -1,9 +1,10 @@
-# Video Factory — MVP1 + P1-A + P1-B + experimentos P1-C locais
+# Video Factory — MVP1 a MVP2-A local
 
-Status verificado em 2026-12-01: **PASS técnico** para MVP1, P1-A, P1-B e os experimentos P1-C. Naturalidade vocal, preferência de timing, revisão visual humana e precisão temporal humana continuam **NOT_DONE**. A extensão é local, não inicia MVP2 e não adiciona dashboard, VPS, n8n, agendador, publicação ou API paga.
+Status verificado em 2026-12-02: **PASS técnico** para MVP1, P1-A, P1-B, P1-C e MVP2-A. Audio-first foi a preferência humana informada para histórias e é usado no MVP2-A em −4 frames; defaults históricos foram preservados. Qualidade humana do novo vídeo e precisão temporal independente continuam **NOT_DONE**. Tudo permanece local, sem dashboard, VPS, n8n, agendador, publicação ou API paga.
 
 ## Resultados atuais
 
+- MVP2-A: `build/video/video-factory-mvp2a-mvp2a-first-story.mp4`, 165,952 s, SHA-256 `cc856d83a1ecd6004cc00c6c34d8bae216e24e38fcfea41bd250df8e173cd8a6`
 - P1-B informativo: `build/video/video-factory-p1b-p1b-informative.mp4`
 - P1-B história: `build/video/video-factory-p1b-p1b-story.mp4`
 - P1-B: direção narrativa tipada, timing `automatic`/`manual`/`narrative`, margens de áudio e transições `cut`/`fade`/`slide`/`zoom`/`crossfade`
@@ -16,6 +17,7 @@ Status verificado em 2026-12-01: **PASS técnico** para MVP1, P1-A, P1-B e os ex
 Reproduzir:
 
 ```bash
+ffplay -autoexit build/video/video-factory-mvp2a-mvp2a-first-story.mp4
 ffplay -autoexit build/video/video-factory-p1b-p1b-informative.mp4
 ffplay -autoexit build/video/video-factory-p1b-p1b-story.mp4
 ffplay -autoexit build/video/video-factory-p1a.mp4
@@ -96,9 +98,23 @@ Simular interrupção recuperável:
 .venv/bin/video-factory run-mvp1                     # retoma as etapas válidas
 ```
 
+## Produção assistida MVP2-A
+
+O fluxo não chama uma API de LLM. Use `docs/mvp2a/CREATIVE-PLAN-PROMPT.md` e `schemas/creative-plan-v2.schema.json` com ChatGPT, Gemini, Antigravity ou edição manual; depois valide e aprove explicitamente:
+
+```bash
+.venv/bin/video-factory prepare-mvp2a --plan fixtures/mvp2a-first-story.json
+.venv/bin/video-factory approve-mvp2a --plan fixtures/mvp2a-first-story.json \
+  --approved-by "Nome do revisor" --output approvals/mvp2a-first-story.approval.json
+.venv/bin/video-factory run-mvp2a --plan fixtures/mvp2a-first-story.json \
+  --approval approvals/mvp2a-first-story.approval.json
+```
+
+Qualquer mudança no JSON invalida o recibo pelo SHA-256. A aprovação cobre render do candidato técnico; o checklist subjetivo está em `docs/qa/MVP2A-REVIEW.md`.
+
 ## Segurança do SceneSpec
 
-`SceneSpec` é dado estrito, nunca código. Só aceita templates, perfis, transições, easing e presets conhecidos definidos em `src/video_factory/models.py`. Campos extras, URLs/assets, providers remotos e payloads de código são rejeitados pelo Pydantic v2 antes do renderer. O subprocesso recebe listas de argumentos; não há `eval`, shell gerado por LLM, URL remota ou asset externo.
+`SceneSpec`/`CreativePlan` são dados estritos, nunca código. Só aceitam templates, assets, movimentos, perfis, transições, easing e presets conhecidos. Campos extras, paths, URLs, providers remotos, componentes e payloads de código são rejeitados antes do renderer. O subprocesso recebe listas de argumentos; não há `eval`, shell gerado por LLM, URL remota ou asset externo.
 
 ## Limitações explícitas
 
@@ -108,5 +124,5 @@ A interface desta execução não forneceu escuta humana independente. Naturalid
 
 O diagnóstico P1-B não encontrou perda temporal introduzida por Kokoro→FFmpeg→Remotion→mux: os onsets do P1-A permaneceram no mesmo ponto e os relatórios P1-B confirmam os primeiros/últimos samples ativos em todas as etapas. Isso não prova que o ataque sintetizado soe natural; a percepção de fonema fraco permanece **NOT_DONE** e deve ser avaliada com `docs/qa/P1B-REVIEW.md`.
 
-Não avançar para MVP2 sem aceite do proprietário.
+MVP2-A foi autorizado e implementado. Não avançar para MVP2-B sem novo aceite explícito.
 
