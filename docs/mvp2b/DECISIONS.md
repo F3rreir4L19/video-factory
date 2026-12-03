@@ -124,3 +124,67 @@ Desvio assumido: `@remotion/renderer@4.0.548` declara `ws` **fixado** em `8.21.0
 Um subagente somente leitura revisou o diff não commitado. Achado **HIGH** reproduzido e corrigido: `enforce_free_only` e `preflight` comparavam o host por string, então `https://openrouter.ai./api/v1` (ponto final) e `https://openrouter。ai/api/v1` (U+3002, mapeado a `.` por IDNA) contornavam a política e permitiriam um modelo pago com a chave. Correção: host canônico (minúsculo, sem ponto final), subdomínios de `openrouter.ai` também governados e hosts não-ASCII recusados; testes de regressão para cada variante. Achados LOW também corrigidos, cada um com teste: `Retry-After` com dígitos não-ASCII/gigantes (`int()` levantava `ValueError` fora do handler), catálogo com formato inesperado (`data`, `supported_parameters`, `top_provider`), `pricing` booleano ou incompleto aceito como gratuito, `cost` string/negativo/`NaN` aceito (e `NaN` chegaria ao manifesto), booleanos contados como tokens, injeção por variáveis `VF_R1_*` no script (agora rejeitadas fora de `[A-Za-z0-9_./:@-]`) e extração do caminho do manifest ancorada em `diagnostics: build/mvp2b/<16 hex>/manifest.json`.
 
 Não corrigido por decisão: `response_model` é registrado, não comparado com o modelo pedido (o OpenRouter pode devolver o slug sem `:free`; comparar geraria falso FAIL sem ganho de segurança, pois o controle é o `usage.cost`). Passar o valor da chave em `--api-key-env` (erro do operador) o exibiria na mensagem de `NOT_READY`; o nome da variável é validado como `[A-Z_][A-Z0-9_]*`, mas isso não impede colar uma chave maiúscula ali. Revisão por modelo, não auditoria formal.
+
+---
+
+# MVP2-B-R2 — confiabilidade estrutural da geração
+
+Data: 2026-12-03. Resultados medidos em `docs/mvp2b/r2/REPORT.md`; evidência offline em `docs/mvp2b/r2/evidence/`.
+
+## 13. Causas observadas nos três candidatos reais
+
+| causa | evidência |
+|---|---|
+| o prompt não mostrava a estrutura do plano, só o catálogo de valores | tentativa 1 inventou `video.timing_mode`, `voice.profile/intent/emphasis`, `scenes[].motions` (nomes parecidos com chaves do catálogo: `timing_modes`, `motions`) e pôs `metadata`/`full_script` na raiz. A relação com o catálogo é inferência a partir dos nomes, não foi testada com o modelo |
+| o teto de 20 erros era consumido por erros repetidos por cena | tentativa 1: 63 erros, 43 nunca enviados ao modelo, inclusive `metadata: Field required` |
+| invariantes cruzadas só rodam com a estrutura inteira válida e param na primeira | `automatic` + `duration_seconds` nas 12 cenas ficou invisível nas 3 tentativas |
+| dica de correção sem forma esperada | `Field required` / `valid dictionary` não diziam o que preencher |
+
+## 14. Estrutura derivada do contrato (`planner/structure.py`)
+
+O prompt deixa de despejar o catálogo e passa a levar um **esqueleto completo gerado de `CreativePlan.model_json_schema()`** (todas as propriedades; valores fixos literais; os demais como marcadores `⟦…⟧` com enum/faixa/padrão), as regras entre campos e os assets do catálogo. Um candidato que ainda contenha `⟦` ou `⟧` é **rejeitado** (validação mais estrita; sem isso, um marcador de texto livre como `project.title` passaria no contrato). `prompt_version` continua `mvp2b-creative-plan-v1` para não mudar o schema; o texto exato é identificado por `prompt.revision="r2"`, `prompt.sha256` e `response_schema_sha256` no manifesto.
+
+## 15. Structured output (`response_format=json_schema`)
+
+| modo (`--response-format`) | comportamento |
+|---|---|
+| `auto` (padrão) | `json_schema` só se o catálogo público anunciar `structured_outputs` **e** `response_format`; senão `json_object`. Hosts sem catálogo verificável: `json_object` |
+| `json_schema` | exige a prova no OpenRouter (falha antes de qualquer POST); fora do OpenRouter é afirmação do operador. Sem fallback |
+| `json_object` / `none` | como antes (`--no-json-mode` = `none`) |
+
+Com `json_schema` no OpenRouter, o corpo leva `provider: {"require_parameters": true}`: só **restringe** o roteamento; continua um único `model` `:free`, sem lista `models`. Se a requisição em `auto` for recusada com HTTP 400/404/422, a próxima tentativa usa `json_object` (uma vez). A chamada recusada **conta no mesmo orçamento** (máximo 3 POSTs; com `--max-corrections 0` não há fallback). 401/402/403/429/5xx não acionam fallback. A documentação do OpenRouter não define o status dessa recusa; o conjunto 400/404/422 é escolha nossa.
+
+Em 2026-12-03 o catálogo público (leitura sem chave, sem geração) anunciava `structured_outputs` e `response_format` para `nvidia/nemotron-3.5-super-vl:free`, com um único endpoint e preço zero. **Se o provedor realmente aplica o schema, e quais palavras-chave aceita, é NOT_DONE**: nenhuma chamada de geração foi feita no R2.
+
+O schema enviado é derivado mecanicamente do contrato (todas as propriedades `required`, objetos fechados, `const`→`enum`, sem `title`/`default`) com **dois estreitamentos só de geração**: `video.timing.mode` sem `manual` e `scenes[].duration_seconds` obrigatoriamente `null`. O contrato, a validação e a importação manual continuam aceitando timing manual. Há **uma flexibilização deliberada**: `metadata.originality_declaration` vai como `boolean` simples, porque `const: true` faria o decodificador, e não o autor, produzir a afirmação; a validação local continua exigindo `true`, e o manifesto registra que a declaração não é verificada. A validação local é a única autoridade: o structured output é tratado como dica.
+
+## 16. Correções: diagnóstico completo, sem reparo
+
+As invariantes cruzadas do `CreativePlan` viraram funções puras em `models.py`, usadas pelo validador (mesma ordem, mesmas mensagens, JSON Schema idêntico) e por `planner/feedback.py`, que as avalia sobre o JSON bruto mesmo com a estrutura quebrada. Erros iguais por cena são agrupados (teto: 40 grupos; invariantes primeiro); cada grupo traz dica derivada do schema (forma esperada, campos permitidos, onde o campo pertence). Mensagens e dicas não ecoam valores do candidato; nomes de chaves desconhecidas só aparecem em `loc` se forem identificadores simples (`[A-Za-z0-9_]{1,40}`). O diagnóstico só roda **depois** da rejeição e não aceita nem altera nada. `models.py` entra na chave de cache da etapa `validate` dos pipelines, que será reexecutada uma vez.
+
+Normalizações agora ficam registradas **por tentativa** (`attempts[].normalizations`, `attempts[].provenance_stamped`), inclusive nas rejeitadas. As únicas alterações feitas num candidato continuam sendo as de antes: remoção de uma cerca Markdown e carimbo de proveniência.
+
+## 17. Determinístico × criativo (investigado; composição **não** adotada)
+
+Candidatos: separar do LLM os campos cujo único valor legal é fixado pelo contrato (`width`, `height`, `fps`, `timing_strategy`, `visual_offset_frames`, `language`, `version` de assets etc.) e `full_script` (derivável das narrações).
+
+Medido no replay: as 30 constantes estavam corretas nas tentativas 2 e 3; os 19 "ausentes" da tentativa 1 são o `version` de assets enviados como texto (erro de forma); `full_script` coincidia com as narrações nas três. **Compor esses campos no sistema não teria salvado nenhum candidato.** Os campos que faltaram (`video.background`, `narration_direction`, `default_transition`) têm muitos valores legais: preenchê-los seria decisão criativa tomada em silêncio.
+
+Decisão: não montar planos no sistema. As constantes são fixadas na geração (literais no esqueleto, `enum` de um valor no schema enviado) e conferidas pela validação. Reavaliar composição explícita (com registro por campo) apenas se uma execução real mostrar falhas nesses campos. `originality_declaration` continua nunca escrito pelo sistema.
+
+## 18. Revisões independentes do R2 (QA e segurança)
+
+Dois subagentes somente leitura revisaram `86ffa49..f88df69`. O de QA comparou o validador antigo e o novo em 20 000 planos mutados: nenhuma diferença. Achados corrigidos, com teste de regressão:
+
+| severidade | achado | correção |
+|---|---|---|
+| HIGH | `find_placeholders` copiava o caminho a cada nó: um candidato ≤ 256 KiB esgotava a memória, sem manifesto | caminhos encadeados, profundidade 8, teto de achados; bruto gravado **antes** de qualquer análise; falha do diagnóstico não perde o registro |
+| MEDIUM | dicas geradas para todos os erros, reconstruindo o schema: até ~146 s por tentativa | schema em cache; dicas só para os grupos reportados (29 597 chaves: 0,05 s) |
+| MEDIUM | structured output forçava `originality_declaration=true` | §15 |
+| MEDIUM | **anterior ao R2:** `openrouter%2Eai` escapava da política free-only (urllib decodifica o host) | URL com `%`, espaço, controle ou `\\` é recusada; host restrito |
+| MEDIUM | ênfases herdadas apontadas nas cenas, não no padrão de `video`; falso "overlap" com índices inválidos; cena não-objeto escondia as invariantes | corrigidos |
+| LOW | surrogate isolado derrubava o manifesto; nomes de chave hostis iam ao prompt de correção; resposta gigante era reenviada | candidato com surrogate é rejeitado; chaves sanitizadas; reenvio omitido acima de 256 KiB |
+| LOW | resposta que ecoasse a chave seria gravada (anterior ao R2); custo/preço gigante gerava `OverflowError` | resposta descartada; falha fechada |
+| LOW | script real podia escrever dentro das evidências; formas citadas cortadas no meio; texto de fallback e prompt contraditórios | alvo precisa ser novo/vazio e fora de `r1/` e `r2/evidence`; limite 1600; textos corrigidos |
+
+Mantidos por decisão (risco residual): o estado de fallback persiste numa mesma instância do provider (a CLI cria uma por execução); um 400/404 por outro motivo em `auto` seria tratado como recusa do schema e gastaria uma tentativa; recusa reportada dentro de um corpo HTTP 200 não aciona fallback; `pattern`/limites seguem no schema enviado e algum backend estrito pode recusá-los. Revisões por modelo, não auditoria formal.

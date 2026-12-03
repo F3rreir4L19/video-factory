@@ -45,7 +45,7 @@ def _no_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     result: dict[str, Any] = {}
     for key, value in pairs:
         if key in result:
-            raise ValueError(f"duplicate key {key!r}")
+            raise ValueError("duplicate key in a JSON object")
         result[key] = value
     return result
 
@@ -82,6 +82,12 @@ def parse_candidate(text: str) -> Parsed:
         raise CandidateFormatError(f"candidate is not strict JSON: {str(error)[:160]}") from error
     if not isinstance(data, dict):
         raise CandidateFormatError("candidate must be a single JSON object")
+    try:  # \ud800-style escapes parse, but cannot be written to any artifact
+        json.dumps(data, ensure_ascii=False).encode("utf-8")
+    except UnicodeError:
+        raise CandidateFormatError("candidate contains invalid unicode (lone surrogate)") from None
+    except (ValueError, RecursionError):
+        raise CandidateFormatError("candidate is nested too deeply") from None
     return Parsed(data, normalizations)
 
 

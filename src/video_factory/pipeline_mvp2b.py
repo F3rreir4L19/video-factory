@@ -20,6 +20,7 @@ from .hashing import sha256_file, stable_hash
 from .pipeline import atomic_json
 from .planner.base import (
     MAX_BRIEFING_CHARS,
+    MAX_CANDIDATE_BYTES,
     MAX_CORRECTION_ATTEMPTS,
     Correction,
     PlannerError,
@@ -93,6 +94,14 @@ def _verified_cache(out_dir: Path, root: Path) -> dict[str, Any] | None:
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
     return manifest
+
+
+def _explain(data: dict[str, Any] | None, error: ValidationError) -> list[dict[str, str]]:
+    """Feedback for a rejection; a diagnostics defect must not lose the failed-run record."""
+    try:
+        return diagnose(data, error)
+    except Exception as failure:  # noqa: BLE001 - the candidate stays rejected either way
+        return [{"loc": "$", "msg": f"candidate rejected; diagnostics failed ({type(failure).__name__})"}]
 
 
 def read_briefing(path: Path) -> tuple[str, str]:
@@ -191,6 +200,9 @@ def plan_mvp2b(
         }
         errors: list[dict[str, str]]
         parsed = None
+        # preserved before any analysis, so even a crash while analysing keeps the evidence
+        raw_path = out_dir / "attempts" / f"attempt-{number:02d}.raw.txt"
+        _atomic_text(raw_path, candidate.text)
         try:
             parsed = parse_candidate(candidate.text)
             # Every change made to a candidate is recorded, whether or not it is accepted.
@@ -208,11 +220,14 @@ def plan_mvp2b(
             final_text = candidate.text
             attempt["outcome"] = "VALID"
             attempts.append(attempt)
+            raw_path.unlink()  # an accepted candidate is stored as candidate.raw.txt
+            if not any(raw_path.parent.iterdir()):
+                raw_path.parent.rmdir()
             break
         except CandidateFormatError as error:
             errors = error.errors
         except ValidationError as error:
-            errors = diagnose(parsed.data if parsed else None, error)
+            errors = _explain(parsed.data if parsed else None, error)
         except RecursionError:
             errors = [{"loc": "$", "msg": "candidate is nested too deeply"}]
         except RuntimeError as error:  # catalog reference / catalog file problems
@@ -220,9 +235,9 @@ def plan_mvp2b(
         attempt["outcome"] = "INVALID"
         attempt["errors"] = errors
         attempts.append(attempt)
-        failure_reason = f"candidate rejected: {len(errors)} validation error(s)"
-        correction = Correction(candidate.text, errors)
-        _atomic_text(out_dir / "attempts" / f"attempt-{number:02d}.raw.txt", candidate.text)
+        failure_reason = f"candidate rejected: {len(errors)} validation error group(s)"
+        resend = candidate.text if len(encoded) <= MAX_CANDIDATE_BYTES else "(resposta anterior omitida: grande demais)"
+        correction = Correction(resend, errors)
 
     base_manifest: dict[str, Any] = {
         "manifest_version": MVP2B_MANIFEST_VERSION,
@@ -273,6 +288,7 @@ def plan_mvp2b(
         "project_id": validated.plan.project.project_id,
         "plan_sha256": sha256_file(plan_path),
         "scene_count": len(validated.plan.scenes),
+        "originality_declaration": "declared by the candidate; not verified by the system",
         "duration_estimate": {
             key: validated.estimate[key]
             for key in ("basis", "word_count", "character_count", "estimated_seconds")

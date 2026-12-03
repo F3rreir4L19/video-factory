@@ -495,8 +495,8 @@
   },
   "r2_prompt": {
     "revision": "r2",
-    "sha256": "d60e9b85f52fda4cba23ea29832fd2ccb087f98c1a87676485bbb91500529a2b",
-    "response_schema_sha256": "a2fddaef77802259c1596fb4d21e4390a8cb40e0cdd53add4f8d2ac5b1e34667",
+    "sha256": "7bfd209b15ab26740e15d4645a85f7bee8b7af7719accd7c39082ebdbb0b91cb",
+    "response_schema_sha256": "e3aae530114f747cef5486ae8b1ae95b0bd880ae47e060c7aa4d8537e7fdd0b1",
     "generation_narrowings": [
       "video.timing.mode excludes 'manual' (durations come from the narrated audio)",
       "scenes[].duration_seconds must be null"

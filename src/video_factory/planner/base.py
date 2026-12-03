@@ -10,7 +10,7 @@ MAX_RESPONSE_BYTES = 1024 * 1024
 MAX_CORRECTION_ATTEMPTS = 2  # spec 3.4: at most two controlled corrections
 MAX_REPORTED_ERRORS = 40  # error *groups*; repeated per-scene errors count once
 MAX_ERROR_MESSAGE_CHARS = 240
-MAX_HINT_CHARS = 700
+MAX_HINT_CHARS = 1600  # must hold the largest shape quoted from the contract
 
 
 class PlannerError(RuntimeError):

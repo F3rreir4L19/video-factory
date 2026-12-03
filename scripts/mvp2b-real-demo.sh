@@ -20,8 +20,14 @@ esac
 VF=.venv/bin/video-factory
 COMMON=(--base-url https://openrouter.ai/api/v1 --allow-remote --api-key-env OPENROUTER_API_KEY --model "$MODEL")
 
-# Captured evidence is never overwritten: pick a new VF_R1_EVIDENCE_DIR for another run.
-if [ -e "$EVIDENCE_DIR/SHA256SUMS" ] || [ -e "$EVIDENCE_DIR/run" ]; then
+# Captured evidence is never touched: the target must be new or empty and outside preserved trees.
+resolved="$(realpath -m -- "$EVIDENCE_DIR")"
+for preserved in docs/mvp2b/r1 docs/mvp2b/r2/evidence; do
+  case "$resolved/" in
+    "$(realpath -m -- "$preserved")/"*) echo "refusing to write inside preserved evidence: $preserved" >&2; exit 2 ;;
+  esac
+done
+if [ -e "$resolved" ] && { [ ! -d "$resolved" ] || [ -n "$(ls -A -- "$resolved")" ]; }; then
   echo "evidence already exists in $EVIDENCE_DIR; refusing to overwrite it" >&2
   exit 2
 fi

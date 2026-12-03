@@ -2,14 +2,15 @@
 
 Nothing here defines a contract. The skeleton shown in the prompt, the schema offered to
 providers with structured output and the shapes quoted in correction hints are all
-computed from ``CreativePlan.model_json_schema()``. Validation never uses this module:
-only the pydantic model and the asset catalog decide whether a candidate is accepted.
+computed from ``CreativePlan.model_json_schema()``. Acceptance is decided by the pydantic
+model and the asset catalog; the only addition is the rejection of echoed slot markers.
 """
 
 from __future__ import annotations
 
 import copy
 import json
+from functools import lru_cache
 from typing import Any
 
 from ..capabilities import PLANNER_PROMPT_VERSION
@@ -22,7 +23,8 @@ PLACEHOLDER_CLOSE = "⟧"
 
 # Generation-only restrictions of the schema sent to providers. Each one narrows what the
 # contract already allows; validation is unaffected and manual imports may still use every
-# value. Rationale: an LLM cannot know real TTS durations, the product is audio-first, and
+# value. The one deliberate relaxation is originality_declaration: forcing ``true`` through
+# the decoder would make the system, not the author, produce that claim. Rationale: an LLM cannot know real TTS durations, the product is audio-first, and
 # "automatic timing + duration_seconds" was observed in all three real candidates.
 GENERATION_TIMING_MODES = tuple(mode.value for mode in TimingMode if mode != TimingMode.MANUAL)
 GENERATION_NARROWINGS = (
@@ -31,8 +33,14 @@ GENERATION_NARROWINGS = (
 )
 
 
-def contract_schema() -> dict[str, Any]:
+@lru_cache(maxsize=1)
+def _schema() -> dict[str, Any]:
+    """Shared read-only copy: building it per validation error made feedback take minutes."""
     return CreativePlan.model_json_schema()
+
+
+def contract_schema() -> dict[str, Any]:
+    return copy.deepcopy(_schema())
 
 
 def _resolve(node: dict[str, Any], defs: dict[str, Any]) -> tuple[dict[str, Any], str | None]:
@@ -119,7 +127,7 @@ def _skeleton(
 
 def plan_skeleton(briefing_sha256: str) -> dict[str, Any]:
     """A complete structural example: every property of the contract, values as slots."""
-    schema = contract_schema()
+    schema = _schema()
     return _skeleton(schema, schema["$defs"], _skeleton_overrides(briefing_sha256))
 
 
@@ -154,12 +162,15 @@ def provider_schema() -> dict[str, Any]:
         "enum": list(GENERATION_TIMING_MODES),
     }
     definitions["CreativeScene"]["properties"]["duration_seconds"] = {"type": "null"}
+    # plain boolean: local validation still requires true, but the decoder must not force it
+    definitions["CreativeProvenance"]["properties"]["originality_declaration"] = {"type": "boolean"}
+    del definitions["TimingMode"]  # unreferenced after the replacement above
     return schema
 
 
 def schema_node(location: tuple[Any, ...]) -> tuple[dict[str, Any] | None, str | None]:
     """The contract schema node at a validation-error location, or ``(None, None)``."""
-    schema = contract_schema()
+    schema = _schema()
     defs = schema["$defs"]
     node, name = _resolve(schema, defs)
     for part in location:
@@ -179,12 +190,13 @@ def schema_node(location: tuple[Any, ...]) -> tuple[dict[str, Any] | None, str |
     return node, name
 
 
+@lru_cache(maxsize=256)
 def expected_shape(location: tuple[Any, ...]) -> str | None:
     """Compact skeleton of the value expected at ``location`` (schema-derived, no input)."""
     node, name = schema_node(location)
     if node is None:
         return None
-    defs = contract_schema()["$defs"]
+    defs = _schema()["$defs"]
     overrides = _skeleton_overrides(None)
     # a field-level override (e.g. originality_declaration) applies when that field is asked for
     _, parent = schema_node(location[:-1]) if location else (None, None)
@@ -205,11 +217,11 @@ def allowed_fields(location: tuple[Any, ...]) -> list[str]:
     return list(node.get("properties", {})) if node else []
 
 
-def paths_of_field(name: str) -> list[str]:
-    """Every place of the contract where a property called ``name`` exists."""
-    schema = contract_schema()
+@lru_cache(maxsize=1)
+def _field_index() -> dict[str, list[str]]:
+    schema = _schema()
     defs = schema["$defs"]
-    found: list[str] = []
+    found: dict[str, list[str]] = {}
 
     def walk(node: dict[str, Any], path: tuple[str, ...]) -> None:
         node, _ = _resolve(node, defs)
@@ -219,9 +231,13 @@ def paths_of_field(name: str) -> list[str]:
         if "items" in node:
             walk(node["items"], (*path, "*"))
         for key, child in node.get("properties", {}).items():
-            if key == name:
-                found.append(".".join((*path, key)))
+            found.setdefault(key, []).append(".".join((*path, key)))
             walk(child, (*path, key))
 
     walk(schema, ())
     return found
+
+
+def paths_of_field(name: str) -> list[str]:
+    """Every place of the contract where a property called ``name`` exists."""
+    return list(_field_index().get(name, ()))

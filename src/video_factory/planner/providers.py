@@ -110,6 +110,11 @@ def validate_base_url(base_url: str, allow_remote: bool) -> str:
         parts.port  # noqa: B018 - raises ValueError for a non-numeric/out-of-range port
     except ValueError:
         raise PlannerError("base URL has an invalid port") from None
+    if "%" in parts.netloc or any(char <= " " or char == "\\" for char in base_url):
+        # urllib percent-decodes the host before connecting, which would dodge host-based policy
+        raise PlannerError("base URL must not contain percent-encoding, whitespace or backslashes")
+    if ":" not in parts.hostname and not re.fullmatch(r"[A-Za-z0-9._-]+", parts.hostname):
+        raise PlannerError("base URL host has unsupported characters")
     if parts.username or parts.password or parts.query or parts.fragment:
         raise PlannerError("base URL must not contain credentials, query or fragment")
     if not is_loopback_host(parts.hostname):
@@ -158,7 +163,7 @@ def _is_zero_price(value: Any) -> bool:
         return False
     try:
         return float(value) == 0.0
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return False
 
 
@@ -324,7 +329,7 @@ class OpenAICompatibleProvider:
             ):
                 self._schema_refused = True
                 raise ResponseFormatRejected(
-                    f"{failure}; structured output refused, next attempt falls back to json_object",
+                    f"{failure}; json_schema structured output refused",
                     request_info,
                 ) from None
             raise failure from None
@@ -336,6 +341,8 @@ class OpenAICompatibleProvider:
         except (OSError, http.client.HTTPException, ValueError) as error:
             raise ProviderError(f"provider I/O error ({type(error).__name__})") from None
         candidate = self._extract(body, latency_seconds=time.monotonic() - started)
+        # content and metadata are what gets persisted; error bodies are never stored
+        self._refuse_echoed_key(key, candidate.text + json.dumps(candidate.meta, ensure_ascii=False))
         return RawCandidate(text=candidate.text, meta={**candidate.meta, **request_info})
 
     def _effective_format(self, schema_available: bool) -> str:
@@ -437,6 +444,12 @@ class OpenAICompatibleProvider:
         }
 
     @staticmethod
+    def _refuse_echoed_key(key: str, text: str) -> None:
+        """A response that reflects the credential is never stored in any artifact."""
+        if len(key) >= 8 and key in text:
+            raise ProviderError("provider response echoed the api key; discarded")
+
+    @staticmethod
     def _redact(message: str, key: str) -> str:
         return message.replace(key, "[REDACTED]") if key else message
 
@@ -472,7 +485,12 @@ class OpenAICompatibleProvider:
         cost = usage.get("cost")
         has_cost = cost is not None
         if has_cost:
-            if isinstance(cost, bool) or not isinstance(cost, (int, float)) or not math.isfinite(cost) or cost < 0:
+            if (
+                isinstance(cost, bool)
+                or not isinstance(cost, (int, float))
+                or (isinstance(cost, float) and not math.isfinite(cost))
+                or cost < 0
+            ):
                 raise ProviderError("provider reported an invalid cost value")
             if cost > 0:
                 raise ProviderError("provider reported a non-zero cost; free-only policy violated")

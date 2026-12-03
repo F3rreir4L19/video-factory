@@ -39,13 +39,16 @@ PROBE_LABEL = "HAND-MODIFIED DIAGNOSTIC PROBE - not LLM output, not a validated 
 
 def verify_originals() -> dict[str, str]:
     """Every preserved file must match the SHA256SUMS written at capture time."""
-    digests = {}
+    digests: dict[str, str] = {}
     for line in (ORIGINALS / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
         expected, name = line.split(maxsplit=1)
         actual = hashlib.sha256((ORIGINALS / name).read_bytes()).hexdigest()
         if actual != expected:
             raise SystemExit(f"original evidence changed: {name}")
         digests[name.removeprefix("./")] = actual
+    present = {str(path.relative_to(ORIGINALS)) for path in ORIGINALS.rglob("*") if path.is_file()}
+    if present != {*digests, "SHA256SUMS"}:
+        raise SystemExit(f"original evidence has unexpected or missing files: {sorted(present ^ set(digests))}")
     return digests
 
 
