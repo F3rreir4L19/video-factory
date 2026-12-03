@@ -300,7 +300,8 @@ class OpenAICompatibleProvider:
         return ProviderError(self._redact(message, key))
 
     def generate(self, request: PlanRequest) -> RawCandidate:
-        key = os.environ.get(self.api_key_env, "")
+        # stripped: a stray space or newline would also make an echoed key evade detection
+        key = os.environ.get(self.api_key_env, "").strip()
         if not key and self.requires_api_key:
             # A keyless remote call can only fail; do not spend a request to learn that.
             raise ProviderError(f"api key environment variable {self.api_key_env} is not set")
@@ -394,7 +395,7 @@ class OpenAICompatibleProvider:
         report: dict[str, Any] = {
             "model": self.model,
             "api_key_env": self.api_key_env,
-            "api_key_present": bool(os.environ.get(self.api_key_env)),  # never the value
+            "api_key_present": bool(os.environ.get(self.api_key_env, "").strip()),  # never the value
         }
         if not is_openrouter(self.base_url):
             return {**report, "catalog_checked": False}

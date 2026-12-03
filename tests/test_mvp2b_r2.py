@@ -826,3 +826,34 @@ def test_key_cut_by_metadata_bounds_is_never_persisted(
 def test_malformed_bracketed_url_is_a_planner_error() -> None:
     with pytest.raises(PlannerError):
         OpenAICompatibleProvider(base_url="https://[openrouter.ai]/", model="m", allow_remote=True)
+
+
+@pytest.mark.parametrize(
+    ("configured", "echoed"),
+    [
+        (f"  {SECRET} \n", SECRET),  # misconfigured variable, endpoint echoes the clean key
+        ("sk-test/with/slashes-0123456789", "sk-test\\/with\\/slashes-0123456789"),  # JSON \/ escape
+    ],
+)
+def test_key_echo_is_detected_despite_spacing_and_slash_escapes(
+    root: Path, briefing: Path, monkeypatch: pytest.MonkeyPatch, configured: str, echoed: str
+) -> None:
+    monkeypatch.setenv(KEY_ENV, configured)
+    body = json.loads(chat_body(cost=0))
+    body["choices"][0]["message"]["content"] = f"eco {echoed}"
+    opener = FakeOpener(routes(json.dumps(body).encode()))
+    with pytest.raises(PlanGenerationError, match="echoed the api key"):
+        plan_mvp2b(root, briefing, openrouter_provider(opener, monkeypatch))
+    assert opener.calls[-1]["auth"] == f"Bearer {configured.strip()}"
+    for path in (root / "build").rglob("*"):
+        assert not path.is_file() or echoed not in path.read_text(encoding="utf-8", errors="ignore"), path
+
+
+def test_blank_key_counts_as_missing(root: Path, briefing: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(KEY_ENV, "   ")
+    opener = FakeOpener(routes(chat_body()))
+    provider = openrouter_provider(opener, monkeypatch)
+    assert provider.preflight()["api_key_present"] is False
+    with pytest.raises(PlanGenerationError, match="is not set"):
+        plan_mvp2b(root, briefing, provider)
+    assert [c["method"] for c in opener.calls] == ["GET"]
