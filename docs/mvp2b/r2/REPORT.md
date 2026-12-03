@@ -54,13 +54,13 @@ Nada é reparado nem preenchido. As alterações que o sistema faz num candidato
 - remoção de uma cerca Markdown (`normalizations`): não ocorreu em nenhum dos 3 candidatos;
 - carimbo de proveniência (`provenance_stamped`): no replay, só a tentativa 3 tinha objeto `metadata`; foram carimbados `planner`, `planner_version` e `created_date` (declarados pelo modelo: `chatgpt`, `1.0.0`, uma data de 2024). As tentativas 1 e 2 não tinham onde carimbar.
 
-O que o **schema de geração** restringe (não é normalização, não afeta a validação): sem timing `manual` e `duration_seconds=null`. O que ele afrouxa: `originality_declaration` vai como booleano, para o decodificador não fabricar a afirmação.
+O que o **schema de geração** restringe (não é normalização, não afeta a validação): sem timing `manual`, `duration_seconds=null` e teto por cena de pelo menos 20 s (o contrato continua 4–30). O que ele afrouxa: `originality_declaration` vai como booleano, para o decodificador não fabricar a afirmação.
 
 ## Gates medidos nesta VM
 
 | gate | resultado |
 |---|---|
-| `.venv/bin/pytest -rs` | **332 passed, 2 skipped** (baseline antes do R2: 233 + 2). Skips: vídeos P1-B e diretório P1-C não gerados nesta VM |
+| `.venv/bin/pytest -rs` | **335 passed, 2 skipped** (baseline antes do R2: 233 + 2). Skips: vídeos P1-B e diretório P1-C não gerados nesta VM |
 | `npm run typecheck` / `npm audit` | **PASS** / **0 vulnerabilidades** (nenhum arquivo Node mudou) |
 | `run-mvp1` | **PASS**, 6 etapas em cache miss, 1:05, pico 1,07 GB; `ffmpeg -xerror` **PASS** |
 | SHA do MP4 do MVP1 | `7e1fb711…`, diferente do histórico `204ec3c2…`. O commit base `86ffa49`, renderizado nesta VM numa worktree temporária, produz o **mesmo** hash: a diferença não vem do R2 |
@@ -83,7 +83,7 @@ O que o **schema de geração** restringe (não é normalização, não afeta a 
 | fala medida (Kokoro) | 140,65 s | 126,96 s |
 | timeline | recusada (teto de 12 s) | 142,77 s |
 
-Normalizações nas duas: nenhuma cerca Markdown; carimbo apenas de `planner`, `planner_version` e `created_date` (o modelo declarou `chatgpt`, `1.0.0` e uma data de 2024). Um teste confere que o plano validado difere da saída bruta só nesses campos. As medições (`r2/real-run*-measurement.json`) sintetizam a fala num diretório temporário e resolvem a timeline: **não são render**; alinhamento, composição de áudio, render, mux e QA desses planos não foram executados.
+Normalizações nas duas: nenhuma cerca Markdown; carimbo apenas de `planner`, `planner_version` e `created_date` (o modelo declarou `chatgpt`, `1.0.0` e uma data de 2024). Um teste confere que o plano validado difere da saída bruta só nesses campos. As medições (`r2/real-run*-measurement.json`) sintetizam a fala num diretório temporário e resolvem a timeline: **não são render**; alinhamento, composição de áudio, render, mux e QA desses planos não foram executados. O script de medição não foi versionado e as medições não entram nos `SHA256SUMS` das execuções; recalcular a partir dos segundos arredondados pode diferir em 1 frame.
 
 A falha da 1ª execução levou ao `r2.1` (`1b01aa4`): a geração pede teto por cena ≥ 20 s e margens curtas (schema e prompt; **contrato e validação inalterados**), e o aviso de duração passou a somar as margens do próprio plano (antes apontava 2 cenas; eram 12).
 
@@ -91,7 +91,7 @@ Credencial: chave de teste fornecida pelo usuário, usada apenas por variável d
 
 ## Revisão independente
 
-Dois subagentes somente leitura (QA e segurança). Resumo e correções em DECISIONS §18. O mais grave era introduzido pelo próprio R2: um candidato hostil esgotava a memória no diagnóstico. Havia também um bypass **anterior** da política free-only (`openrouter%2Eai`). Corrigidos em `c3e6892` com testes de regressão. Uma verificação sobre esse commit apontou duas correções parciais (surrogate em `finish_reason`; eco da chave via escapes ou corte), fechadas em `39bca22`. A revisão de `39bca22` (correção e segurança) confirmou ambas, sem regressões, e achou um resíduo muito baixo (espaço nas pontas da chave) e uma lacuna de teste, fechados no commit final. Esse commit final, pequeno, tem apenas verificação própria: os testes novos falham contra o código anterior.
+Dois subagentes somente leitura (QA e segurança). Resumo e correções em DECISIONS §18. O mais grave era introduzido pelo próprio R2: um candidato hostil esgotava a memória no diagnóstico. Havia também um bypass **anterior** da política free-only (`openrouter%2Eai`). Corrigidos em `c3e6892` com testes de regressão. Uma verificação sobre esse commit apontou duas correções parciais (surrogate em `finish_reason`; eco da chave via escapes ou corte), fechadas em `39bca22`. A revisão de `39bca22` (correção e segurança) confirmou ambas, sem regressões, e achou um resíduo muito baixo (espaço nas pontas da chave) e uma lacuna de teste, fechados no commit final. `4498d3c`, pequeno, teve apenas verificação própria (os testes novos falham contra o código anterior). Depois das execuções reais, uma nova verificação de QA em `5140f7e` conferiu hashes, números, timelines e ausência de strings em formato de chave no repositório e no histórico, e achou: estimativa errada no modo manual, retime audio-first omitido, par de campos inconsistente na 2ª medição e dois trechos desatualizados aqui. Corrigidos no commit seguinte, que tem apenas verificação própria.
 
 ## Observações editoriais (não são aceite)
 
@@ -123,6 +123,7 @@ Leitura rápida do plano da 2ª execução: há incoerências de história (a ab
 | `4498d3c` | `strip()` da chave; registro do bloqueio anterior |
 | `c02dcca` | evidência da 1ª execução real |
 | `1b01aa4`, `8c41516` | `r2.1` e texto do replay |
-| seguintes | 2ª execução real, testes e documentação |
+| `5140f7e` | 2ª execução real, testes e documentação |
+| seguinte | correções da verificação de QA sobre `5140f7e` |
 
 A VM restaurada não tem identidade Git configurada; os commits do R2 usam `Claude Code <noreply@anthropic.com>` só por comando, sem alterar a configuração. Para reatribuir, antes de um push: `git rebase 86ffa49 --exec 'git commit --amend --no-edit --reset-author'` com a sua identidade.

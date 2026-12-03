@@ -28,8 +28,9 @@
     11.4,
     12.933333
   ],
-  "total_frames": 4264,
   "visual_offset_retime": "OK",
   "total_seconds": 142.766667,
-  "within_120_180": true
+  "within_120_180": true,
+  "total_frames_before_retime": 4264,
+  "total_frames": 4283
 }

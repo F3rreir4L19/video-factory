@@ -44,6 +44,7 @@ from video_factory.planner.structure import (
 )
 from video_factory.planner.validation import (
     CandidateFormatError,
+    advisory_warnings,
     estimate_duration,
     parse_candidate,
     stamp_provenance,
@@ -882,7 +883,7 @@ def test_first_real_r2_plan_is_valid_but_the_timeline_refuses_it() -> None:
 def test_advisory_estimate_now_flags_every_scene_the_timeline_would_refuse() -> None:
     plan, payload = real_r2_plan()
     estimate = estimate_duration(plan)
-    assert all(span > estimate["scene_ceiling_seconds"] for span in estimate["per_scene_span_seconds"])
+    assert all(need > estimate["scene_ceiling_seconds"] for need in estimate["per_scene_required_seconds"])
     loose = plan.model_copy(deep=True)
     loose.video.timing.max_scene_duration_seconds = 30.0  # diagnostic copy only
     measured = resolve_timeline(loose, payload)["total_frames"] / 30
@@ -925,3 +926,43 @@ def test_second_real_plan_times_with_its_measured_speech() -> None:
     timeline = retime_visual_cues(resolve_timeline(plan, payload), -4 / 30)
     assert 120 <= timeline["total_seconds"] <= 180
     assert estimate_duration(plan)["estimated_seconds"] == pytest.approx(timeline["total_seconds"], rel=0.05)
+
+
+@pytest.mark.parametrize("seconds,refused", [(5.0, True), (30.0, False)])
+def test_estimate_follows_manual_durations_like_the_timeline_does(seconds: float, refused: bool) -> None:
+    data = json.loads((SOURCE / "fixtures" / "mvp2a-first-story.json").read_text(encoding="utf-8"))
+    data["video"]["timing"]["mode"] = "manual"
+    for scene in data["scenes"]:
+        scene["duration_seconds"] = seconds
+    plan = CreativePlan.model_validate(data)
+    estimate = estimate_duration(plan)
+    warnings = advisory_warnings(plan, estimate)
+    payload = {
+        "scenes": [
+            {"scene_index": index, "raw_duration_seconds": value}
+            for index, value in enumerate(estimate["per_scene_seconds"])
+        ]
+    }
+    assert any("manual span" in item for item in warnings) is refused
+    if refused:
+        with pytest.raises(RuntimeError, match="manual timing provides"):
+            resolve_timeline(plan, payload)
+    else:
+        timeline = retime_visual_cues(resolve_timeline(plan, payload), -4 / 30)
+        assert estimate["estimated_seconds"] == pytest.approx(timeline["total_seconds"], abs=0.5)
+        assert any("outside 120-180s" in item for item in warnings)
+
+
+def test_estimate_includes_the_audio_first_retime() -> None:
+    plan = CreativePlan.model_validate_json(
+        (REAL_R2.parent / "real-run-2" / "run" / "plan.validated.json").read_text(encoding="utf-8")
+    )
+    estimate = estimate_duration(plan)
+    payload = {
+        "scenes": [
+            {"scene_index": index, "raw_duration_seconds": value}
+            for index, value in enumerate(estimate["per_scene_seconds"])
+        ]
+    }
+    timeline = retime_visual_cues(resolve_timeline(plan, payload), -4 / 30)
+    assert estimate["estimated_seconds"] == pytest.approx(timeline["total_seconds"], abs=0.4)
