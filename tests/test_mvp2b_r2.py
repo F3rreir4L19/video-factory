@@ -23,6 +23,7 @@ from video_factory import cli, pipeline_mvp2b
 from video_factory.hashing import stable_hash
 from video_factory.models import CreativePlan
 from video_factory.pipeline_mvp2b import PlanGenerationError, plan_mvp2b, validate_mvp2b
+from video_factory.timing import resolve_timeline
 from video_factory.planner import feedback
 from video_factory.planner.base import (
     MAX_CANDIDATE_BYTES,
@@ -43,6 +44,7 @@ from video_factory.planner.structure import (
 )
 from video_factory.planner.validation import (
     CandidateFormatError,
+    estimate_duration,
     parse_candidate,
     stamp_provenance,
     validate_plan_data,
@@ -857,3 +859,39 @@ def test_blank_key_counts_as_missing(root: Path, briefing: Path, monkeypatch: py
     with pytest.raises(PlanGenerationError, match="is not set"):
         plan_mvp2b(root, briefing, provider)
     assert [c["method"] for c in opener.calls] == ["GET"]
+
+
+# --- the first real run under R2: contract-valid, but it would not time ----------------------
+
+REAL_R2 = SOURCE / "docs" / "mvp2b" / "r2" / "real-run"
+
+
+def real_r2_plan() -> tuple[CreativePlan, dict]:
+    plan = CreativePlan.model_validate_json((REAL_R2 / "run" / "plan.validated.json").read_text(encoding="utf-8"))
+    measured = json.loads((REAL_R2.parent / "real-run-measurement.json").read_text(encoding="utf-8"))
+    payload = {"scenes": [{"raw_duration_seconds": value} for value in measured["per_scene_raw_seconds"]]}
+    return plan, payload
+
+
+def test_first_real_r2_plan_is_valid_but_the_timeline_refuses_it() -> None:
+    plan, payload = real_r2_plan()
+    with pytest.raises(RuntimeError, match="refusing to cut speech"):
+        resolve_timeline(plan, payload)
+
+
+def test_advisory_estimate_now_flags_every_scene_the_timeline_would_refuse() -> None:
+    plan, payload = real_r2_plan()
+    estimate = estimate_duration(plan)
+    assert all(span > estimate["scene_ceiling_seconds"] for span in estimate["per_scene_span_seconds"])
+    loose = plan.model_copy(deep=True)
+    loose.video.timing.max_scene_duration_seconds = 30.0  # diagnostic copy only
+    measured = resolve_timeline(loose, payload)["total_frames"] / 30
+    assert abs(estimate["estimated_seconds"] - measured) / measured < 0.06
+
+
+def test_generation_asks_for_a_scene_ceiling_that_fits_speech_without_changing_the_contract() -> None:
+    sent = provider_schema()["$defs"]["TimingSettings"]["properties"]["max_scene_duration_seconds"]
+    contract = contract_schema()["$defs"]["TimingSettings"]["properties"]["max_scene_duration_seconds"]
+    assert (contract["minimum"], contract["maximum"]) == (4.0, 30.0)
+    assert (sent["minimum"], sent["maximum"]) == (20.0, 30.0)
+    assert "20-30" in plan_skeleton("a" * 64)["video"]["timing"]["max_scene_duration_seconds"]

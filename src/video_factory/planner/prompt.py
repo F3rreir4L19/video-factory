@@ -7,12 +7,12 @@ from typing import Any
 from ..capabilities import PLANNER_PROMPT_VERSION
 from ..hashing import stable_hash
 from ..models import REQUIRED_NARRATIVE_ROLES, CreativePlan
-from .structure import plan_skeleton, provider_schema
+from .structure import GENERATION_MIN_SCENE_CEILING_SECONDS, plan_skeleton, provider_schema
 from .validation import CALIBRATION_SCENE_OVERHEAD_SECONDS, CALIBRATION_SECONDS_PER_CHAR
 
 # Provenance keeps the contract's prompt_version literal; this revision and the prompt hash
 # in the manifest identify the exact text that was used.
-PROMPT_REVISION = "r2"
+PROMPT_REVISION = "r2.1"
 
 SYSTEM_PROMPT = """Você é um planejador audiovisual. Converta o briefing em UM objeto JSON compatível com CreativePlan 2.0.
 
@@ -63,6 +63,11 @@ def _invariants() -> str:
         "project.full_script é exatamente as narrações das cenas, na ordem, separadas por uma linha em branco (\\n\\n).",
         "video.timing.mode é narrative ou automatic, e duration_seconds é null em TODAS as cenas: a duração vem do áudio.",
         "video.background, video.timing, video.narration_direction e video.default_transition são obrigatórios.",
+        f"video.timing.max_scene_duration_seconds é pelo menos {GENERATION_MIN_SCENE_CEILING_SECONDS:g}: "
+        "cada cena precisa caber fala, margens e pausas, e o render recusa cortar fala. "
+        "Mantenha cada narração com no máximo cerca de 220 caracteres.",
+        "Use margens curtas, ou o vídeo estoura a duração: leading_safety_seconds perto de 0.2, "
+        "trailing_safety_seconds perto de 0.35, pause_before_seconds até 0.1, pause_after_seconds até 0.2.",
         "transition: type=cut exige duration_seconds=0; os demais exigem duration_seconds >= 0.1.",
         "Em cada cena, narration_direction e transition podem ser null (herdam os padrões de video) "
         "ou ter a mesma forma de video.narration_direction e video.default_transition.",

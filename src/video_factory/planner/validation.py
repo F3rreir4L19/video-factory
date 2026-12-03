@@ -5,8 +5,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ..models import CreativePlan, PlannerKind
-from ..narration import PROFILE_SPEEDS
+from ..models import CreativePlan, PlannerKind, TimingMode
+from ..narration import PROFILE_NARRATIVE_PAUSES, PROFILE_SPEEDS
 from ..pipeline_mvp2a import load_asset_catalog
 from .base import (
     MAX_CANDIDATE_BYTES,
@@ -19,7 +19,8 @@ from .feedback import diagnose, find_placeholders
 #   docs/mvp2b/demo/candidate.json   2072 chars -> 132.95 s raw speech
 # Speech time tracks characters (2.3% apart between the two) far better than words (11.8%).
 # The per-scene overhead (lead/trail safety, pauses, overlaps) was taken from the fixture's
-# final video: (165.952 - 144.57) / 14 scenes. Two data points are weak evidence; this only
+# final video: (165.952 - 144.57) / 14 scenes (used only for the prompt's character target;
+# estimates use each plan's own margins). Two data points are weak evidence; this only
 # produces warnings. The real duration is known after TTS in the render step, which enforces
 # 120-180 s independently.
 CALIBRATION_SECONDS_PER_CHAR = (144.57 / 2202 + 132.95 / 2072) / 2
@@ -129,20 +130,36 @@ def stamp_provenance(
 
 
 def estimate_duration(plan: CreativePlan) -> dict[str, Any]:
-    direction = plan.video.narration_direction
-    speed = direction.desired_speed or round(plan.voice.speed * PROFILE_SPEEDS[direction.profile], 6)
-    scale = CALIBRATION_EFFECTIVE_SPEED / speed
-    per_scene = [
-        round(len(scene.narration) * CALIBRATION_SECONDS_PER_CHAR * scale, 1) for scene in plan.scenes
-    ]
-    overhead = len(plan.scenes) * CALIBRATION_SCENE_OVERHEAD_SECONDS
+    """Speech is estimated from characters; margins and pauses are the plan's own values.
+
+    A scene span mirrors ``timing.resolve_timeline``: leading safety and pauses + speech +
+    trailing safety and pauses, never below the minimum. The total is the sum of the spans.
+    """
+    timing = plan.video.timing
+    speech: list[float] = []
+    spans: list[float] = []
+    for scene in plan.scenes:
+        direction = scene.narration_direction or plan.video.narration_direction
+        speed = direction.desired_speed or round(plan.voice.speed * PROFILE_SPEEDS[direction.profile], 6)
+        seconds = len(scene.narration) * CALIBRATION_SECONDS_PER_CHAR * CALIBRATION_EFFECTIVE_SPEED / speed
+        margins = (
+            timing.leading_safety_seconds
+            + timing.trailing_safety_seconds
+            + direction.pause_before_seconds
+            + direction.pause_after_seconds
+        )
+        if timing.mode == TimingMode.NARRATIVE:
+            margins += sum(PROFILE_NARRATIVE_PAUSES[direction.profile])
+        speech.append(round(seconds, 1))
+        spans.append(round(max(seconds + margins, timing.min_scene_duration_seconds), 1))
     return {
-        "basis": "heuristic calibrated on two measured Kokoro runs (characters + per-scene overhead); not a measurement",
+        "basis": "speech estimated from characters (calibrated on two Kokoro runs) plus the plan's margins and pauses; not a measurement",
         "word_count": sum(len(scene.narration.split()) for scene in plan.scenes),
         "character_count": sum(len(scene.narration) for scene in plan.scenes),
-        "estimated_seconds": round(sum(per_scene) + overhead, 1),
-        "per_scene_seconds": per_scene,
-        "scene_ceiling_seconds": plan.video.timing.max_scene_duration_seconds,
+        "estimated_seconds": round(sum(spans), 1),
+        "per_scene_seconds": speech,
+        "per_scene_span_seconds": spans,
+        "scene_ceiling_seconds": timing.max_scene_duration_seconds,
     }
 
 
@@ -152,7 +169,7 @@ def advisory_warnings(plan: CreativePlan, estimate: dict[str, Any]) -> list[str]
     total = estimate["estimated_seconds"]
     if not low <= total <= high:
         warnings.append(
-            f"estimated narration duration {total}s is outside {low:.0f}-{high:.0f}s; "
+            f"estimated video duration {total}s is outside {low:.0f}-{high:.0f}s; "
             "the render step will reject the real duration if it stays outside that range"
         )
     declared = plan.project.desired_duration_seconds
@@ -161,11 +178,13 @@ def advisory_warnings(plan: CreativePlan, estimate: dict[str, Any]) -> list[str]
             f"estimated duration {total}s differs by more than 25% from desired_duration_seconds={declared}"
         )
     ceiling = estimate["scene_ceiling_seconds"]
-    for scene, seconds in zip(plan.scenes, estimate["per_scene_seconds"], strict=True):
-        if seconds > ceiling:
-            warnings.append(
-                f"{scene.scene_id}: estimated {seconds}s exceeds max_scene_duration_seconds={ceiling}"
-            )
+    if plan.video.timing.mode != TimingMode.MANUAL:
+        for scene, seconds in zip(plan.scenes, estimate["per_scene_span_seconds"], strict=True):
+            if seconds > ceiling:
+                warnings.append(
+                    f"{scene.scene_id}: estimated span {seconds}s (speech, margins and pauses) exceeds "
+                    f"max_scene_duration_seconds={ceiling}; the render step refuses to cut speech"
+                )
     if plan.metadata.planner == PlannerKind.OPENAI_COMPATIBLE:
         warnings.append("generated by an LLM adapter: human review of the whole plan is mandatory")
     return warnings

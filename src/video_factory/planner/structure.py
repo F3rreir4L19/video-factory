@@ -27,9 +27,13 @@ PLACEHOLDER_CLOSE = "⟧"
 # the decoder would make the system, not the author, produce that claim. Rationale: an LLM cannot know real TTS durations, the product is audio-first, and
 # "automatic timing + duration_seconds" was observed in all three real candidates.
 GENERATION_TIMING_MODES = tuple(mode.value for mode in TimingMode if mode != TimingMode.MANUAL)
+# A scene must fit speech plus safety margins and pauses, or the render refuses to cut speech.
+# A real run produced a contract-valid plan with a 12 s ceiling that no scene fitted.
+GENERATION_MIN_SCENE_CEILING_SECONDS = 20.0
 GENERATION_NARROWINGS = (
     "video.timing.mode excludes 'manual' (durations come from the narrated audio)",
     "scenes[].duration_seconds must be null",
+    f"video.timing.max_scene_duration_seconds is at least {GENERATION_MIN_SCENE_CEILING_SECONDS:g}",
 )
 
 
@@ -68,6 +72,10 @@ def _range(node: dict[str, Any], low: str, high: str) -> str:
 def _skeleton_overrides(briefing_sha256: str | None) -> dict[tuple[str, str], Any]:
     return {
         ("TimingSettings", "mode"): _slot("um de: " + " | ".join(GENERATION_TIMING_MODES)),
+        ("TimingSettings", "max_scene_duration_seconds"): _slot(
+            f"número {GENERATION_MIN_SCENE_CEILING_SECONDS:g}-"
+            f"{_schema()['$defs']['TimingSettings']['properties']['max_scene_duration_seconds']['maximum']:g}, sem aspas"
+        ),
         # emphasis is validated but not applied by the current TTS; an empty list is always safe
         ("NarrationDirection", "emphases"): [],
         # an authorial claim: shown as a slot so it is never pre-filled by the system
@@ -161,6 +169,9 @@ def provider_schema() -> dict[str, Any]:
         "type": "string",
         "enum": list(GENERATION_TIMING_MODES),
     }
+    definitions["TimingSettings"]["properties"]["max_scene_duration_seconds"]["minimum"] = (
+        GENERATION_MIN_SCENE_CEILING_SECONDS
+    )
     definitions["CreativeScene"]["properties"]["duration_seconds"] = {"type": "null"}
     # plain boolean: local validation still requires true, but the decoder must not force it
     definitions["CreativeProvenance"]["properties"]["originality_declaration"] = {"type": "boolean"}

@@ -220,7 +220,7 @@
         {
           "loc": "video.timing",
           "msg": "Field required",
-          "hint": "formato esperado: {\"mode\":\"⟦um de: automatic | narrative⟧\",\"leading_safety_seconds\":\"⟦número 0.1-1.0, sem aspas⟧\",\"trailing_safety_seconds\":\"⟦número 0.15-2.0, sem aspas⟧\",\"min_scene_duration_seconds\":\"⟦número 2.0-15.0, sem aspas⟧\",\"max_scene_duration_seconds\":\"⟦número 4.0-30.0, sem aspas⟧\"}"
+          "hint": "formato esperado: {\"mode\":\"⟦um de: automatic | narrative⟧\",\"leading_safety_seconds\":\"⟦número 0.1-1.0, sem aspas⟧\",\"trailing_safety_seconds\":\"⟦número 0.15-2.0, sem aspas⟧\",\"min_scene_duration_seconds\":\"⟦número 2.0-15.0, sem aspas⟧\",\"max_scene_duration_seconds\":\"⟦número 20-30, sem aspas⟧\"}"
         },
         {
           "loc": "video.narration_direction",
@@ -494,12 +494,13 @@
     ]
   },
   "r2_prompt": {
-    "revision": "r2",
-    "sha256": "7bfd209b15ab26740e15d4645a85f7bee8b7af7719accd7c39082ebdbb0b91cb",
-    "response_schema_sha256": "e3aae530114f747cef5486ae8b1ae95b0bd880ae47e060c7aa4d8537e7fdd0b1",
+    "revision": "r2.1",
+    "sha256": "4f6debf7b49ae591bb62b25bb0ab4dfed4999dfb5be6777f50ee0c8b0fc554b8",
+    "response_schema_sha256": "10c6944f71a71ec0c2d9b5fb5d7279fc6f051837d2f6f15411f23d7c27012e1a",
     "generation_narrowings": [
       "video.timing.mode excludes 'manual' (durations come from the narrated audio)",
-      "scenes[].duration_seconds must be null"
+      "scenes[].duration_seconds must be null",
+      "video.timing.max_scene_duration_seconds is at least 20"
     ],
     "recorded_r1_sha256": "16d88d9632f93b850e73548ce7fd1e7b04ba94122cd2108699b13b1deaa2f920"
   },
