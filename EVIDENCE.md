@@ -458,3 +458,12 @@ Veredito: **NÃO PASS — chamada real bem-sucedida NOT_DONE** (sem `OPENROUTER_
 - pytest `-rs`: 235 passed, 0 skipped; typecheck PASS; `npm audit`: 0 vulnerabilidades (`overrides` `ws` 8.23.1 após regressão: smoke Remotion isolado, `run-mvp1` + `run-mvp2a` completos, ffmpeg `-xerror` PASS nos dois MP4; SHAs `204ec3c2…` e `cc856d83…` iguais aos históricos).
 - OpenRouter: preço zero de `google/gemma-4-31b-it:free` provado no catálogo público; 401 real com chave falsa tratado e sem vazamento; 429/timeout/truncamento/resposta inválida **somente com mock**.
 - Revisão independente: 1 HIGH (bypass de host `openrouter.ai.`/IDNA) + 8 LOW corrigidos com testes.
+
+## MVP2-B-R2 (2026-12-03)
+
+Veredito: **PASS técnico offline; geração real NOT_DONE** (nenhuma completion feita). Relatório: `docs/mvp2b/r2/REPORT.md`; evidência: `docs/mvp2b/r2/evidence/`, `docs/mvp2b/r2/preflight/`; entrada real preservada: `docs/mvp2b/r1/real-run-nemotron/`.
+
+- pytest `-rs`: 315 passed, 2 skipped; typecheck PASS; `npm audit` 0.
+- `run-mvp1` PASS + `ffmpeg -xerror` PASS; MP4 `7e1fb711…`, idêntico ao produzido pelo commit base nesta VM.
+- `run-mvp2a --fail-after props` com o recibo existente: etapas até props executadas; render do MVP2-A NOT_DONE.
+- Revisões independentes de QA e segurança; achados corrigidos em `c3e6892` (DECISIONS §18).

@@ -82,6 +82,8 @@ briefing.md ── prompt (briefing = dado cercado) ── PlannerProvider ─�
                                                        │  (prepare-mvp2a → revisão humana → approve-mvp2a → run-mvp2a)
 ```
 
+O prompt e o schema opcional de structured output são derivados do JSON Schema do `CreativePlan` (`planner/structure.py`); a validação local é a única autoridade, e `planner/feedback.py` apenas explica rejeições, usando as mesmas invariantes de `models.py`.
+
 Detalhes, limites e decisões: `docs/mvp2b/DECISIONS.md`.
 
 ## Componentes
