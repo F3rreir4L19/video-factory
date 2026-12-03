@@ -1,0 +1,14 @@
+{
+  "asset_catalog": "/home/levi/video-factory/library/assets/catalog.json",
+  "asset_catalog_sha256": "2f7d6144a78e05eca56ddfc1a19ba373f3ac1159434779011d7e2c9c8e817b80",
+  "asset_catalog_version": "mvp2a-visual-library-v1",
+  "desired_duration_seconds": 150,
+  "next": "Review the plan, then run approve-mvp2a with --approved-by.",
+  "plan": "/home/levi/video-factory/docs/mvp2b/r2/real-run/run/plan.validated.json",
+  "plan_sha256": "047034f64c7d27af74e9e961585384433b3751ad4465fc86562c4868529ba7ba",
+  "project_id": "maquina-sete-lavanderia",
+  "scene_count": 12,
+  "stage": "VALIDATED_NOT_APPROVED",
+  "status": "PASS",
+  "validated_plan": "/home/levi/video-factory/build/mvp2a/prepared/maquina-sete-lavanderia/plan.validated.json"
+}

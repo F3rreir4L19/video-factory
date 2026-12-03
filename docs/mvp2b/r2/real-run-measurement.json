@@ -1,0 +1,51 @@
+{
+  "what": "Raw Kokoro speech + timeline resolution in a scratch directory. NOT a render, NOT approval, NOT the final video.",
+  "plan_sha256": "047034f64c7d27af74e9e961585384433b3751ad4465fc86562c4868529ba7ba",
+  "raw_speech_seconds": 140.65,
+  "per_scene_raw_seconds": [
+    12.56,
+    10.98,
+    11.83,
+    11.86,
+    12.73,
+    11.72,
+    12.89,
+    12.79,
+    10.44,
+    10.49,
+    11.39,
+    10.97
+  ],
+  "max_scene_duration_seconds": 12.0,
+  "timeline": "REJECTED",
+  "error": "Scene 1 needs 464 frames, exceeding configured maximum 360; refusing to cut speech",
+  "diagnostic_spans_with_ceiling_ignored": [
+    15.466667,
+    13.9,
+    14.733333,
+    14.766667,
+    15.633333,
+    14.633333,
+    15.8,
+    15.7,
+    13.366667,
+    13.4,
+    14.3,
+    13.866667
+  ],
+  "scenes_over_ceiling": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "diagnostic_total_frames": 5267
+}

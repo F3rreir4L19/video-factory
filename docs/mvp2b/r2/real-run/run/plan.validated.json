@@ -1,0 +1,306 @@
+{
+  "captions": {
+    "max_characters_per_group": 32,
+    "max_words_per_group": 4,
+    "preset": "karaoke-card-v1"
+  },
+  "metadata": {
+    "created_date": "2026-12-03",
+    "originality_declaration": true,
+    "planner": "openai_compatible",
+    "planner_version": "nvidia-nemotron-3.5-super-vl-free",
+    "prompt_version": "mvp2b-creative-plan-v1",
+    "source_briefing": "sha256:9a7b5a7d42c7d670cc4d9673b176e01473cccd13561bafa67058363aba031f30"
+  },
+  "project": {
+    "briefing": "História de suspense cotidiano sobre atendente de lavanderia 24h que descobre máquina ligando sozinha às 3h17, investiga recibos e horários, reviravolta humana sem sobrenatural e resolução acolhedora.",
+    "content_type": "narrated_fiction",
+    "desired_duration_seconds": 150,
+    "full_script": "Três horas e dezessete minutos. O relógio da lavanderia nunca erra, e a máquina sete liga sozinha. Eu estou aqui, sozinha no turno da noite, e o barulho do tambor começa sem que ninguém aperte o botão.\n\nTrabalho na Lavanderia 24 Horas há seis meses. É um emprego silencioso: roupas, sabão, o zumbido das secadoras. Até aquela noite, nada havia quebrado a rotina.\n\nAnotei o horário no primeiro recibo. 3:17 da madrugada. A máquina sete, a mais velha da fileira, estava em ciclo embora a loja estivesse vazia. Pensei em falha elétrica.\n\nNa noite seguinte, voltei a olhar o relógio. Novamente 3:17. A mesma máquina. Dessa vez, tirei foto do painel e comparei os recibos. O padrão era impossível de ignorar.\n\nDecidi ficar escondida atrás das pilhas de lençóis. Às 3:16, o silêncio é absoluto. Às 3:17, a máquina sete acende sozinha. Não há ninguém perto. Não há explicação.\n\nVerifiquei o disjuntor, o cabo, o técnico de manutenção. Tudo normal. A máquina sete não tem timer programado. Alguém, ou algo, está ligando ela no mesmo minuto, todos os dias.\n\nNo recibo da máquina sete, encontrei um nome escrito à mão: Sr. Moraes, apto 304. Era o único recibo com aquele detalhe. O vizinho do andar de cima aparecia nas minhas anotações.\n\nEsperei o Sr. Moraes sair do elevador com uma cesta de roupas. Ele não olhava para a lavanderia, mas seus passos paravam exatamente às 3:16. A reviravolta não era sobrenatural. Era humana.\n\nBati na porta do apartamento 304. O idoso abriu, surpreso, com a cesta ainda na mão. Não chamei a polícia. Não acionei o gerente. Queria entender.\n\nEle me contou que lava as roupas do neto pequeno às madrugadas. O bebê chora o dia todo, e só dorme com o barulho da máquina. A lavanderia era o berçário noturno dele.\n\nAgora deixamos a máquina sete reservada para ele. Às 3:17, o tambor gira com roupas de bebê, e a lavanderia deixa de ser um mistério para se tornar um lugar de cuidado.\n\nTermino meu turno com o amanhecer entrando pelas janelas. O barulho da máquina sete não me assusta mais. É o som de um avô que não consegue dormir, mas quer o neto limpo e feliz.",
+    "language": "pt-BR",
+    "narrative_style": "suspense",
+    "project_id": "maquina-sete-lavanderia",
+    "synopsis": "Uma atendente de lavanderia nota que a máquina sete liga sozinha todas as madrugadas às 3h17. Ao investigar recibos e horários, ela descobre uma explicação humana e acolhedora, sem violência nem sobrenatural.",
+    "target_audience": "Adultos e jovens adultos que consomem relatos narrados curtos.",
+    "theme": "Suspense cotidiano em uma lavanderia 24 horas sobre uma máquina que liga sozinha e sua explicação humana.",
+    "title": "A Máquina Sete"
+  },
+  "scenes": [
+    {
+      "accent": "#4A90E2",
+      "assets": [
+        {
+          "asset_id": "rain_streaks",
+          "version": "1.0"
+        },
+        {
+          "asset_id": "window_shadow",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "motion": "slow_push",
+      "narration": "Três horas e dezessete minutos. O relógio da lavanderia nunca erra, e a máquina sete liga sozinha. Eu estou aqui, sozinha no turno da noite, e o barulho do tambor começa sem que ninguém aperte o botão.",
+      "narration_direction": null,
+      "narrative_role": "hook",
+      "scene_id": "scene-01",
+      "subtitle": "O turno da noite começa com um barulho impossível.",
+      "template": "narrative_hook",
+      "title": "A Máquina Sete",
+      "transition": null,
+      "visual_intent": "Estabelecer o mistério noturno na lavanderia vazia.",
+      "visual_preset": "rainy_night"
+    },
+    {
+      "accent": "#2C3E50",
+      "assets": [
+        {
+          "asset_id": "hallway_lines",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "motion": "drift_left",
+      "narration": "Trabalho na Lavanderia 24 Horas há seis meses. É um emprego silencioso: roupas, sabão, o zumbido das secadoras. Até aquela noite, nada havia quebrado a rotina.",
+      "narration_direction": null,
+      "narrative_role": "setup",
+      "scene_id": "scene-02",
+      "subtitle": "Seis meses de silêncio até a máquina sete despertar.",
+      "template": "location_card",
+      "title": "Turno da Noite",
+      "transition": null,
+      "visual_intent": "Apresentar o ambiente de trabalho e a rotina da atendente.",
+      "visual_preset": "cold_hallway"
+    },
+    {
+      "accent": "#E67E22",
+      "assets": [
+        {
+          "asset_id": "receipt_paper",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "motion": "pulse_focus",
+      "narration": "Anotei o horário no primeiro recibo. 3:17 da madrugada. A máquina sete, a mais velha da fileira, estava em ciclo embora a loja estivesse vazia. Pensei em falha elétrica.",
+      "narration_direction": null,
+      "narrative_role": "setup",
+      "scene_id": "scene-03",
+      "subtitle": "3:17 da madrugada e um recibo que não mente.",
+      "template": "evidence_board",
+      "title": "O Primeiro Recibo",
+      "transition": null,
+      "visual_intent": "Mostrar o primeiro registro escrito do evento estranho.",
+      "visual_preset": "paper_trail"
+    },
+    {
+      "accent": "#9B59B6",
+      "assets": [
+        {
+          "asset_id": "phone_glow",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "motion": "drift_right",
+      "narration": "Na noite seguinte, voltei a olhar o relógio. Novamente 3:17. A mesma máquina. Dessa vez, tirei foto do painel e comparei os recibos. O padrão era impossível de ignorar.",
+      "narration_direction": null,
+      "narrative_role": "conflict",
+      "scene_id": "scene-04",
+      "subtitle": "O padrão se repete no mesmo minuto, todas as noites.",
+      "template": "split_focus",
+      "title": "O Padrão Se Repete",
+      "transition": null,
+      "visual_intent": "Comparar horários e evidências no celular.",
+      "visual_preset": "phone_glow"
+    },
+    {
+      "accent": "#C0392B",
+      "assets": [
+        {
+          "asset_id": "clock_face",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "motion": "reveal_up",
+      "narration": "Decidi ficar escondida atrás das pilhas de lençóis. Às 3:16, o silêncio é absoluto. Às 3:17, a máquina sete acende sozinha. Não há ninguém perto. Não há explicação.",
+      "narration_direction": null,
+      "narrative_role": "escalation",
+      "scene_id": "scene-05",
+      "subtitle": "Escondida entre lençóis, ela espera o impossível acontecer.",
+      "template": "kinetic_quote",
+      "title": "Espera às 3:17",
+      "transition": null,
+      "visual_intent": "Criar tensão com a espera escondida pela máquina.",
+      "visual_preset": "cold_hallway"
+    },
+    {
+      "accent": "#34495E",
+      "assets": [
+        {
+          "asset_id": "receipt_paper",
+          "version": "1.0"
+        },
+        {
+          "asset_id": "clock_face",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "motion": "settle",
+      "narration": "Verifiquei o disjuntor, o cabo, o técnico de manutenção. Tudo normal. A máquina sete não tem timer programado. Alguém, ou algo, está ligando ela no mesmo minuto, todos os dias.",
+      "narration_direction": null,
+      "narrative_role": "escalation",
+      "scene_id": "scene-06",
+      "subtitle": "Técnico, disjuntor e cabos: tudo funciona perfeitamente.",
+      "template": "evidence_board",
+      "title": "Sem Falha Técnica",
+      "transition": null,
+      "visual_intent": "Confirmar que não há falha técnica no equipamento.",
+      "visual_preset": "paper_trail"
+    },
+    {
+      "accent": "#F1C40F",
+      "assets": [
+        {
+          "asset_id": "receipt_paper",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "motion": "pulse_focus",
+      "narration": "No recibo da máquina sete, encontrei um nome escrito à mão: Sr. Moraes, apto 304. Era o único recibo com aquele detalhe. O vizinho do andar de cima aparecia nas minhas anotações.",
+      "narration_direction": null,
+      "narrative_role": "clue",
+      "scene_id": "scene-07",
+      "subtitle": "Um nome escrito à mão aponta para o apartamento 304.",
+      "template": "evidence_board",
+      "title": "Nome no Recibo",
+      "transition": null,
+      "visual_intent": "Revelar o nome misterioso no recibo da máquina sete.",
+      "visual_preset": "paper_trail"
+    },
+    {
+      "accent": "#16A085",
+      "assets": [
+        {
+          "asset_id": "window_shadow",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "motion": "drift_left",
+      "narration": "Esperei o Sr. Moraes sair do elevador com uma cesta de roupas. Ele não olhava para a lavanderia, mas seus passos paravam exatamente às 3:16. A reviravolta não era sobrenatural. Era humana.",
+      "narration_direction": null,
+      "narrative_role": "twist",
+      "scene_id": "scene-08",
+      "subtitle": "Não é um fantasma. É um vizinho com um motivo.",
+      "template": "split_focus",
+      "title": "O Vizinho do 304",
+      "transition": null,
+      "visual_intent": "Encontrar o vizinho e entender a verdade por trás do barulho.",
+      "visual_preset": "cold_hallway"
+    },
+    {
+      "accent": "#2ECC71",
+      "assets": [],
+      "duration_seconds": null,
+      "motion": "reveal_up",
+      "narration": "Bati na porta do apartamento 304. O idoso abriu, surpreso, com a cesta ainda na mão. Não chamei a polícia. Não acionei o gerente. Queria entender.",
+      "narration_direction": null,
+      "narrative_role": "resolution",
+      "scene_id": "scene-09",
+      "subtitle": "A porta se abre e o mistério ganha rosto humano.",
+      "template": "location_card",
+      "title": "Batida na Porta",
+      "transition": null,
+      "visual_intent": "Confrontar gentilmente o vizinho em seu apartamento.",
+      "visual_preset": "warm_apartment"
+    },
+    {
+      "accent": "#E74C3C",
+      "assets": [],
+      "duration_seconds": null,
+      "motion": "settle",
+      "narration": "Ele me contou que lava as roupas do neto pequeno às madrugadas. O bebê chora o dia todo, e só dorme com o barulho da máquina. A lavanderia era o berçário noturno dele.",
+      "narration_direction": null,
+      "narrative_role": "resolution",
+      "scene_id": "scene-10",
+      "subtitle": "Roupas de bebê e o barulho que acalma um neto.",
+      "template": "resolution_card",
+      "title": "Roupas de Bebê",
+      "transition": null,
+      "visual_intent": "Ouvir a explicação humana e acolhedora do idoso.",
+      "visual_preset": "warm_apartment"
+    },
+    {
+      "accent": "#27AE60",
+      "assets": [],
+      "duration_seconds": null,
+      "motion": "drift_right",
+      "narration": "Agora deixamos a máquina sete reservada para ele. Às 3:17, o tambor gira com roupas de bebê, e a lavanderia deixa de ser um mistério para se tornar um lugar de cuidado.",
+      "narration_direction": null,
+      "narrative_role": "resolution",
+      "scene_id": "scene-11",
+      "subtitle": "A máquina sete agora tem um propósito conhecido.",
+      "template": "resolution_card",
+      "title": "Lavanderia de Cuidado",
+      "transition": null,
+      "visual_intent": "Aceitar a situação e transformar a lavanderia em lugar de cuidado.",
+      "visual_preset": "dawn_relief"
+    },
+    {
+      "accent": "#F39C12",
+      "assets": [],
+      "duration_seconds": null,
+      "motion": "slow_push",
+      "narration": "Termino meu turno com o amanhecer entrando pelas janelas. O barulho da máquina sete não me assusta mais. É o som de um avô que não consegue dormir, mas quer o neto limpo e feliz.",
+      "narration_direction": null,
+      "narrative_role": "aftermath",
+      "scene_id": "scene-12",
+      "subtitle": "O amanhecer traz paz ao som do tambor girando.",
+      "template": "resolution_card",
+      "title": "Amanhecer Acolhedor",
+      "transition": null,
+      "visual_intent": "Encerrar com o amanhecer e uma nova perspectiva sobre o barulho.",
+      "visual_preset": "dawn_relief"
+    }
+  ],
+  "schema_version": "2.0",
+  "video": {
+    "background": "#1A1A2E",
+    "default_transition": {
+      "duration_seconds": 0.6,
+      "easing": "ease_in_out",
+      "type": "crossfade"
+    },
+    "fps": 30,
+    "height": 1920,
+    "narration_direction": {
+      "desired_speed": null,
+      "emphases": [],
+      "intensity": 0.7,
+      "intent": "tense",
+      "pause_after_seconds": 0.6,
+      "pause_before_seconds": 0.4,
+      "profile": "suspense"
+    },
+    "timing": {
+      "leading_safety_seconds": 0.5,
+      "max_scene_duration_seconds": 12.0,
+      "min_scene_duration_seconds": 3.0,
+      "mode": "narrative",
+      "trailing_safety_seconds": 0.75
+    },
+    "timing_strategy": "audio_first",
+    "visual_offset_frames": -4,
+    "width": 1080
+  },
+  "voice": {
+    "language": "pt-BR",
+    "preset": "pf_dora",
+    "provider": "kokoro-onnx",
+    "speed": 1.0
+  }
+}
