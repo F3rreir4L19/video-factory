@@ -8,8 +8,9 @@ MAX_BRIEFING_CHARS = 4000
 MAX_CANDIDATE_BYTES = 256 * 1024
 MAX_RESPONSE_BYTES = 1024 * 1024
 MAX_CORRECTION_ATTEMPTS = 2  # spec 3.4: at most two controlled corrections
-MAX_REPORTED_ERRORS = 20
+MAX_REPORTED_ERRORS = 40  # error *groups*; repeated per-scene errors count once
 MAX_ERROR_MESSAGE_CHARS = 240
+MAX_HINT_CHARS = 700
 
 
 class PlannerError(RuntimeError):
@@ -18,6 +19,18 @@ class PlannerError(RuntimeError):
 
 class ProviderError(PlannerError):
     """The provider could not produce text (network, auth, truncation, bad shape)."""
+
+
+class ResponseFormatRejected(ProviderError):
+    """A structured-output request was refused and the provider switched to a weaker mode.
+
+    The refused request still counts against the call budget; the next attempt uses the
+    fallback mode.
+    """
+
+    def __init__(self, message: str, request_info: dict[str, Any]):
+        super().__init__(message)
+        self.request_info = request_info
 
 
 @dataclass(frozen=True)
@@ -33,6 +46,8 @@ class PlanRequest:
     system_prompt: str
     user_prompt: str
     correction: Correction | None = None
+    #: JSON Schema offered to providers that support structured output (never used to validate)
+    response_schema: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True)

@@ -5,17 +5,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from pydantic import ValidationError
-
 from ..models import CreativePlan, PlannerKind
 from ..narration import PROFILE_SPEEDS
 from ..pipeline_mvp2a import load_asset_catalog
 from .base import (
     MAX_CANDIDATE_BYTES,
-    MAX_ERROR_MESSAGE_CHARS,
-    MAX_REPORTED_ERRORS,
     PlannerError,
 )
+from .feedback import diagnose, find_placeholders
 
 # ADVISORY heuristic, calibrated on two measured Kokoro runs (pf_dora, suspense, speed 0.88):
 #   fixtures/mvp2a-first-story.json  2202 chars -> 144.57 s raw speech -> 165.952 s final video
@@ -33,9 +30,9 @@ DURATION_BOUNDS = (120.0, 180.0)
 
 
 class CandidateFormatError(PlannerError):
-    def __init__(self, message: str):
+    def __init__(self, message: str, errors: list[dict[str, str]] | None = None):
         super().__init__(message)
-        self.errors = [{"loc": "$", "msg": message}]
+        self.errors = errors or [{"loc": "$", "msg": message}]
 
 
 @dataclass
@@ -125,17 +122,6 @@ def stamp_provenance(
     return changes
 
 
-def summarize_errors(error: ValidationError) -> list[dict[str, str]]:
-    """Bounded error list without echoing offending input values."""
-    items = []
-    for item in error.errors(include_input=False, include_url=False, include_context=False):
-        loc = ".".join(str(part) for part in item["loc"]) or "$"
-        items.append({"loc": loc[:120], "msg": str(item["msg"])[:MAX_ERROR_MESSAGE_CHARS]})
-        if len(items) == MAX_REPORTED_ERRORS:
-            break
-    return items
-
-
 def estimate_duration(plan: CreativePlan) -> dict[str, Any]:
     direction = plan.video.narration_direction
     speed = direction.desired_speed or round(plan.voice.speed * PROFILE_SPEEDS[direction.profile], 6)
@@ -187,8 +173,15 @@ class Validated:
 
 
 def validate_plan_data(project_root: Path, data: dict[str, Any]) -> Validated:
-    """Strict model validation + catalog resolution. Raises ValidationError/RuntimeError."""
+    """Strict model validation + catalog resolution. Nothing is repaired or filled in.
+
+    Raises ValidationError, RuntimeError (catalog) or CandidateFormatError (the candidate
+    still contains prompt-skeleton placeholders).
+    """
     plan = CreativePlan.model_validate(data)
     load_asset_catalog(project_root.resolve(), plan)
+    if find_placeholders(data):
+        errors = diagnose(data, None)
+        raise CandidateFormatError("candidate contains unfilled template placeholders", errors)
     estimate = estimate_duration(plan)
     return Validated(plan, estimate, advisory_warnings(plan, estimate))

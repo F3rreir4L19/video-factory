@@ -23,6 +23,7 @@ from .base import (
     PlanRequest,
     ProviderError,
     RawCandidate,
+    ResponseFormatRejected,
 )
 from .prompt import correction_prompt
 
@@ -161,6 +162,13 @@ def _is_zero_price(value: Any) -> bool:
         return False
 
 
+RESPONSE_FORMATS = ("auto", "json_schema", "json_object", "none")
+# Statuses after which "auto" abandons json_schema. OpenRouter does not document which one
+# it returns for an unroutable require_parameters request or a refused schema.
+_SCHEMA_REFUSAL_CODES = frozenset({400, 404, 422})
+_SCHEMA_NAME = "creative_plan_2_0"
+
+
 def _bounded_int(value: Any) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) and 0 <= value < 10**12 else None
 
@@ -188,6 +196,7 @@ class OpenAICompatibleProvider:
         max_output_tokens: int = 8192,
         temperature: float = 0.7,
         json_mode: bool = True,
+        response_format: str = "auto",
     ):
         if not re.fullmatch(r"[A-Za-z0-9._:/@-]{1,100}", model):
             raise PlannerError("model id has unsupported characters")
@@ -199,6 +208,12 @@ class OpenAICompatibleProvider:
             raise PlannerError("max output tokens must be between 256 and 32768")
         if not 0 <= temperature <= 2:
             raise PlannerError("temperature must be between 0 and 2")
+        if response_format not in RESPONSE_FORMATS:
+            raise PlannerError(f"response format must be one of {', '.join(RESPONSE_FORMATS)}")
+        if not json_mode:
+            if response_format not in {"auto", "none"}:
+                raise PlannerError("--no-json-mode conflicts with a JSON response format")
+            response_format = "none"
         self.base_url = validate_base_url(base_url, allow_remote)
         enforce_free_only(self.base_url, model)
         self.model = model
@@ -206,7 +221,8 @@ class OpenAICompatibleProvider:
         self.timeout_seconds = timeout_seconds
         self.max_output_tokens = max_output_tokens
         self.temperature = temperature
-        self.json_mode = json_mode
+        self.response_format = response_format
+        self._schema_refused = False
         self.last_preflight: dict[str, Any] | None = None
 
     @property
@@ -221,7 +237,7 @@ class OpenAICompatibleProvider:
             "model": self.model,
             "temperature": self.temperature,
             "max_output_tokens": self.max_output_tokens,
-            "json_mode": self.json_mode,
+            "response_format": self.response_format,
             "network": True,
             "loopback": is_loopback_host(parts.hostname or ""),
         }
@@ -282,8 +298,7 @@ class OpenAICompatibleProvider:
             "max_tokens": self.max_output_tokens,
             "stream": False,
         }
-        if self.json_mode:
-            payload["response_format"] = {"type": "json_object"}
+        request_info = self._apply_response_format(payload, request)
         headers = {"Content-Type": "application/json", "Accept": "application/json"}
         if key:
             headers["Authorization"] = f"Bearer {key}"
@@ -301,7 +316,18 @@ class OpenAICompatibleProvider:
         except ProviderError:
             raise
         except urllib.error.HTTPError as error:
-            raise self._http_failure(error, key) from None
+            failure = self._http_failure(error, key)
+            if (
+                self.response_format == "auto"
+                and request_info["response_format"] == "json_schema"
+                and error.code in _SCHEMA_REFUSAL_CODES
+            ):
+                self._schema_refused = True
+                raise ResponseFormatRejected(
+                    f"{failure}; structured output refused, next attempt falls back to json_object",
+                    request_info,
+                ) from None
+            raise failure from None
         except (TimeoutError, socket.timeout):
             raise ProviderError(f"provider timed out after {self.timeout_seconds:g}s") from None
         except urllib.error.URLError as error:
@@ -309,7 +335,37 @@ class OpenAICompatibleProvider:
             raise ProviderError(f"provider network error ({reason})") from None
         except (OSError, http.client.HTTPException, ValueError) as error:
             raise ProviderError(f"provider I/O error ({type(error).__name__})") from None
-        return self._extract(body, latency_seconds=time.monotonic() - started)
+        candidate = self._extract(body, latency_seconds=time.monotonic() - started)
+        return RawCandidate(text=candidate.text, meta={**candidate.meta, **request_info})
+
+    def _effective_format(self, schema_available: bool) -> str:
+        """The mode of the next request. Only "auto" ever chooses or falls back."""
+        if self.response_format != "auto":
+            return self.response_format
+        report = self.last_preflight or {}
+        # Support must be proven by the catalog; hosts without one get plain JSON mode.
+        if schema_available and not self._schema_refused and report.get("structured_outputs_supported"):
+            return "json_schema"
+        return "json_object"
+
+    def _apply_response_format(self, payload: dict[str, Any], request: PlanRequest) -> dict[str, Any]:
+        mode = self._effective_format(request.response_schema is not None)
+        require_parameters = False
+        if mode == "json_schema":
+            if request.response_schema is None:
+                raise ProviderError("json_schema response format needs a response schema")
+            payload["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {"name": _SCHEMA_NAME, "strict": True, "schema": request.response_schema},
+            }
+            if is_openrouter(self.base_url):
+                # Route only to endpoints that honour every parameter. This narrows routing;
+                # there is still exactly one free model and no fallback model list.
+                payload["provider"] = {"require_parameters": True}
+                require_parameters = True
+        elif mode == "json_object":
+            payload["response_format"] = {"type": "json_object"}
+        return {"response_format": mode, "require_parameters": require_parameters}
 
     def preflight(self, *, timeout_seconds: float = 30.0) -> dict[str, Any]:
         """Validate configuration without spending a completion and without the API key.
@@ -354,8 +410,13 @@ class OpenAICompatibleProvider:
             raise PlannerError("model is not zero-priced in the public OpenRouter catalog")
         supported = entry.get("supported_parameters")
         supported = [item for item in supported if isinstance(item, str)] if isinstance(supported, list) else []
-        if self.json_mode and "response_format" not in supported:
+        if self.response_format != "none" and "response_format" not in supported:
             raise PlannerError("model does not advertise response_format support; use --no-json-mode")
+        structured = {"response_format", "structured_outputs"} <= set(supported)
+        if self.response_format == "json_schema" and not structured:
+            raise PlannerError(
+                "model does not advertise structured_outputs support; use --response-format auto"
+            )
         top = entry.get("top_provider")
         top = top if isinstance(top, dict) else {}
         return {
@@ -366,6 +427,13 @@ class OpenAICompatibleProvider:
             "context_length": _bounded_int(entry.get("context_length")),
             "max_completion_tokens": _bounded_int(top.get("max_completion_tokens")),
             "response_format_supported": "response_format" in supported,
+            "structured_outputs_supported": structured,
+            "response_format_requested": self.response_format,
+            "response_format_planned": (
+                self.response_format
+                if self.response_format != "auto"
+                else ("json_schema" if structured else "json_object")
+            ),
         }
 
     @staticmethod

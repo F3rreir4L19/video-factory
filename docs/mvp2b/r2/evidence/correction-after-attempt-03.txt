@@ -1,0 +1,6 @@
+A resposta anterior foi rejeitada pela validação. Corrija TODOS os problemas abaixo, mantenha o que já estava correto, siga a ESTRUTURA OBRIGATÓRIA e responda com o objeto JSON completo, sem texto adicional. Em locs, * significa várias cenas.
+Erros:
+- scenes.*.duration_seconds: duration_seconds is only accepted in manual timing mode -> defina duration_seconds=null em todas as cenas: a duração vem do áudio (só video.timing.mode=manual aceita durações); índices: 0,1,2,3,4,5,6,7,8,9,10,11
+- video.background: Field required -> formato esperado: "⟦texto no formato ^#[0-9A-Fa-f]{6}$⟧"
+- video.narration_direction: Field required -> formato esperado: {"profile":"⟦um de: conversational | documentary | educational | suspense | energetic⟧","desired_speed":null,"pause_before_seconds":"⟦número 0.0-3.0, sem aspas⟧","pause_after_seconds":"⟦número 0.0-5.0, sem aspas⟧","emphases":[],"intensity":"⟦número 0.0-1.0, sem aspas⟧","intent":"⟦um de: neutral | warm | authoritative | curious | tense | excited | reflective⟧"}
+- video.default_transition: Field required -> formato esperado: {"type":"⟦um de: cut | fade | slide | zoom | crossfade⟧","duration_seconds":"⟦número 0.0-2.0, sem aspas⟧","easing":"⟦um de: linear | ease_in | ease_out | ease_in_out⟧"}

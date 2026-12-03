@@ -20,7 +20,11 @@ from .pipeline_mvp2a import (
     run_mvp2a,
 )
 from .pipeline_mvp2b import plan_mvp2b, validate_mvp2b
-from .planner.providers import ManualImportProvider, OpenAICompatibleProvider
+from .planner.providers import (
+    RESPONSE_FORMATS,
+    ManualImportProvider,
+    OpenAICompatibleProvider,
+)
 from .tts_comparison import generate_tts_comparison
 
 
@@ -37,6 +41,12 @@ def add_openai_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--max-output-tokens", type=int, default=8192)
     parser.add_argument("--temperature", type=float, default=0.7)
     parser.add_argument("--no-json-mode", action="store_true")
+    parser.add_argument(
+        "--response-format",
+        choices=RESPONSE_FORMATS,
+        default="auto",
+        help="auto: json_schema only when the provider catalog proves support, else json_object",
+    )
 
 
 def build_openai_provider(args: argparse.Namespace) -> OpenAICompatibleProvider:
@@ -54,6 +64,7 @@ def build_openai_provider(args: argparse.Namespace) -> OpenAICompatibleProvider:
         max_output_tokens=args.max_output_tokens,
         temperature=args.temperature,
         json_mode=not args.no_json_mode,
+        response_format=args.response_format,
     )
 
 

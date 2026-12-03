@@ -26,14 +26,15 @@ from .planner.base import (
     PlannerProvider,
     PlanRequest,
     ProviderError,
+    ResponseFormatRejected,
 )
-from .planner.prompt import build_prompt
+from .planner.feedback import diagnose
+from .planner.prompt import PROMPT_REVISION, build_prompt
 from .planner.providers import read_checked_bytes, read_text_file
 from .planner.validation import (
     CandidateFormatError,
     parse_candidate,
     stamp_provenance,
-    summarize_errors,
     validate_plan_data,
 )
 
@@ -151,11 +152,23 @@ def plan_mvp2b(
     budget = 1 + (max_corrections if provider.supports_correction else 0)
 
     for number in range(1, budget + 1):
-        request = PlanRequest(prompt.system, prompt.user, correction)
+        request = PlanRequest(prompt.system, prompt.user, correction, prompt.response_schema)
         try:
             provider_calls += 1
             candidate = provider.generate(request)
             encoded = candidate.text.encode("utf-8")
+        except ResponseFormatRejected as error:
+            # The refused call is spent; a remaining slot of the same budget may use the fallback.
+            attempts.append(
+                {
+                    "attempt": number,
+                    "outcome": "FORMAT_REJECTED",
+                    "error": str(error),
+                    "request": error.request_info,
+                }
+            )
+            failure_reason = f"provider error: {error}"
+            continue
         except ProviderError as error:
             attempts.append({"attempt": number, "outcome": "PROVIDER_ERROR", "error": str(error)})
             failure_reason = f"provider error: {error}"
@@ -177,8 +190,11 @@ def plan_mvp2b(
             "provider_meta": candidate.meta,
         }
         errors: list[dict[str, str]]
+        parsed = None
         try:
             parsed = parse_candidate(candidate.text)
+            # Every change made to a candidate is recorded, whether or not it is accepted.
+            attempt["normalizations"] = parsed.normalizations
             stamped = stamp_provenance(
                 parsed.data,
                 briefing_sha256=briefing_sha,
@@ -186,6 +202,7 @@ def plan_mvp2b(
                 created_date=created,
                 automatic_planner=automatic,
             )
+            attempt["provenance_stamped"] = stamped
             validated = validate_plan_data(root, parsed.data)
             normalizations = parsed.normalizations
             final_text = candidate.text
@@ -195,7 +212,7 @@ def plan_mvp2b(
         except CandidateFormatError as error:
             errors = error.errors
         except ValidationError as error:
-            errors = summarize_errors(error)
+            errors = diagnose(parsed.data if parsed else None, error)
         except RecursionError:
             errors = [{"loc": "$", "msg": "candidate is nested too deeply"}]
         except RuntimeError as error:  # catalog reference / catalog file problems
@@ -212,7 +229,12 @@ def plan_mvp2b(
         "run_id": run_id,
         "briefing": {"sha256": briefing_sha, "name": briefing_path.name},
         "capabilities_sha256": capabilities["capabilities_sha256"],
-        "prompt": {"version": prompt.prompt_version, "sha256": prompt.sha256},
+        "prompt": {
+            "version": prompt.prompt_version,
+            "revision": PROMPT_REVISION,
+            "sha256": prompt.sha256,
+            "response_schema_sha256": prompt.response_schema_sha256,
+        },
         "provider": description,
         "llm_generated": provider.is_automatic,
         "provider_calls": provider_calls,
@@ -225,6 +247,10 @@ def plan_mvp2b(
     if validated is None:
         for stale in _ARTIFACTS:  # a failed run must not leave a plan that looks usable
             (out_dir / stale).unlink(missing_ok=True)
+        atomic_json(
+            out_dir / "attempts" / "prompt.json",
+            {"system": prompt.system, "user": prompt.user, "response_schema": prompt.response_schema},
+        )
         manifest = {**base_manifest, "status": "FAILED", "reason": failure_reason}
         manifest_path = out_dir / "manifest.json"
         atomic_json(manifest_path, manifest)
@@ -233,7 +259,10 @@ def plan_mvp2b(
         )
 
     _atomic_text(out_dir / "briefing.md", briefing_text)
-    atomic_json(out_dir / "prompt.json", {"system": prompt.system, "user": prompt.user})
+    atomic_json(
+        out_dir / "prompt.json",
+        {"system": prompt.system, "user": prompt.user, "response_schema": prompt.response_schema},
+    )
     _atomic_text(out_dir / "candidate.raw.txt", final_text)
     plan_path = out_dir / "plan.validated.json"
     atomic_json(plan_path, validated.plan.model_dump(mode="json"))
@@ -287,13 +316,14 @@ def validate_mvp2b(project_root: Path, plan_path: Path) -> dict[str, Any]:
     """Read-only check of an existing plan. Writes nothing and generates nothing."""
     root = project_root.resolve()
     text = read_text_file(plan_path.resolve(), 2 * 1024 * 1024, "plan")
+    parsed = None
     try:
         parsed = parse_candidate(text)
         validated = validate_plan_data(root, parsed.data)
     except CandidateFormatError as error:
         raise PlannerError(f"invalid plan: {error}") from error
     except ValidationError as error:
-        items = summarize_errors(error)
+        items = diagnose(parsed.data if parsed else None, error)
         detail = "; ".join(f"{item['loc']}: {item['msg']}" for item in items[:5])
         raise PlannerError(f"invalid plan ({len(items)} error(s)): {detail}") from error
     except RuntimeError as error:

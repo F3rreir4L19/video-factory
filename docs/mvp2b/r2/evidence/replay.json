@@ -1,0 +1,507 @@
+{
+  "kind": "offline replay; no network, no provider call, no new LLM output",
+  "originals": {
+    "error.txt": "1059c4ff60916484a3d4b0fe90719368f03a19959e30c6fe62c083f2ffb6c82d",
+    "preflight.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "preflight.json": "324e2542ef5b7d778f84d59a817a153c9bb17f958c8b4301924a62e5bb49c460",
+    "result.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run/attempts/attempt-01.raw.txt": "4166303c89853030e5123788bda75b4757cb41c8d0b4beaa49ac061f354b559d",
+    "run/attempts/attempt-02.raw.txt": "6beeba3cb77de7c91a5c69b6d8ca787c7546cbb5bf736154c7d0b09256cadd60",
+    "run/attempts/attempt-03.raw.txt": "4235537736e0b75c339c70e253eebe3cfa3f3f974c8728270d983cfc1b94d995",
+    "run/manifest.json": "b5a26295e64ef7c35d37fb97fd2da74fc86affcbf8b0e764e7a7f3699e9c14d1"
+  },
+  "originals_unchanged_after_replay": true,
+  "briefing_matches_recorded_sha256": true,
+  "candidates": [
+    {
+      "attempt": 1,
+      "raw_sha256": "4166303c89853030e5123788bda75b4757cb41c8d0b4beaa49ac061f354b559d",
+      "matches_recorded_sha256": true,
+      "outcome": "INVALID",
+      "normalizations": [],
+      "provenance_stamped": [],
+      "structural_errors_total": 63,
+      "reproduces_recorded_errors": true,
+      "hidden_from_model_by_old_cap": [
+        {
+          "loc": "scenes.1.motions",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "scenes.2.motion",
+          "msg": "Field required"
+        },
+        {
+          "loc": "scenes.2.assets.0",
+          "msg": "Input should be a valid dictionary or instance of CreativeAssetReference"
+        },
+        {
+          "loc": "scenes.2.assets.1",
+          "msg": "Input should be a valid dictionary or instance of CreativeAssetReference"
+        },
+        {
+          "loc": "scenes.2.motions",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "scenes.3.motion",
+          "msg": "Field required"
+        },
+        {
+          "loc": "scenes.3.assets.0",
+          "msg": "Input should be a valid dictionary or instance of CreativeAssetReference"
+        },
+        {
+          "loc": "scenes.3.assets.1",
+          "msg": "Input should be a valid dictionary or instance of CreativeAssetReference"
+        },
+        {
+          "loc": "scenes.3.motions",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "scenes.4.motion",
+          "msg": "Field required"
+        },
+        {
+          "loc": "scenes.4.assets.0",
+          "msg": "Input should be a valid dictionary or instance of CreativeAssetReference"
+        },
+        {
+          "loc": "scenes.4.assets.1",
+          "msg": "Input should be a valid dictionary or instance of CreativeAssetReference"
+        },
+        {
+          "loc": "scenes.4.motions",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "scenes.5.motion",
+          "msg": "Field required"
+        },
+        {
+          "loc": "scenes.5.assets.0",
+          "msg": "Input should be a valid dictionary or instance of CreativeAssetReference"
+        },
+        {
+          "loc": "scenes.5.assets.1",
+          "msg": "Input should be a valid dictionary or instance of CreativeAssetReference"
+        },
+        {
+          "loc": "scenes.5.motions",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "scenes.6.motion",
+          "msg": "Field required"
+        },
+        {
+          "loc": "scenes.6.assets.0",
+          "msg": "Input should be a valid dictionary or instance of CreativeAssetReference"
+        },
+        {
+          "loc": "scenes.6.assets.1",
+          "msg": "Input should be a valid dictionary or instance of CreativeAssetReference"
+        },
+        {
+          "loc": "scenes.6.motions",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "scenes.7.motion",
+          "msg": "Field required"
+        },
+        {
+          "loc": "scenes.7.assets.0",
+          "msg": "Input should be a valid dictionary or instance of CreativeAssetReference"
+        },
+        {
+          "loc": "scenes.7.assets.1",
+          "msg": "Input should be a valid dictionary or instance of CreativeAssetReference"
+        },
+        {
+          "loc": "scenes.7.motions",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "scenes.8.motion",
+          "msg": "Field required"
+        },
+        {
+          "loc": "scenes.8.assets.0",
+          "msg": "Input should be a valid dictionary or instance of CreativeAssetReference"
+        },
+        {
+          "loc": "scenes.8.motions",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "scenes.9.motion",
+          "msg": "Field required"
+        },
+        {
+          "loc": "scenes.9.assets.0",
+          "msg": "Input should be a valid dictionary or instance of CreativeAssetReference"
+        },
+        {
+          "loc": "scenes.9.motions",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "scenes.10.motion",
+          "msg": "Field required"
+        },
+        {
+          "loc": "scenes.10.motions",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "scenes.11.motion",
+          "msg": "Field required"
+        },
+        {
+          "loc": "scenes.11.motions",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "metadata",
+          "msg": "Field required"
+        },
+        {
+          "loc": "planner",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "planner_version",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "prompt_version",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "created_date",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "source_briefing",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "originality_declaration",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "full_script",
+          "msg": "Extra inputs are not permitted"
+        }
+      ],
+      "r2_feedback": [
+        {
+          "loc": "scenes.*.duration_seconds",
+          "msg": "duration_seconds is only accepted in manual timing mode",
+          "hint": "video.timing.mode está ausente ou inválido; com narrative ou automatic use duration_seconds=null; índices com valor: 0,1,2,3,4,5,6,7,8,9,10,11"
+        },
+        {
+          "loc": "project.briefing",
+          "msg": "Field required",
+          "hint": "formato esperado: \"⟦texto 30-1200 caracteres⟧\""
+        },
+        {
+          "loc": "project.full_script",
+          "msg": "Field required",
+          "hint": "formato esperado: \"⟦texto 500-12000 caracteres⟧\""
+        },
+        {
+          "loc": "video.background",
+          "msg": "Field required",
+          "hint": "formato esperado: \"⟦texto no formato ^#[0-9A-Fa-f]{6}$⟧\""
+        },
+        {
+          "loc": "video.timing",
+          "msg": "Field required",
+          "hint": "formato esperado: {\"mode\":\"⟦um de: automatic | narrative⟧\",\"leading_safety_seconds\":\"⟦número 0.1-1.0, sem aspas⟧\",\"trailing_safety_seconds\":\"⟦número 0.15-2.0, sem aspas⟧\",\"min_scene_duration_seconds\":\"⟦número 2.0-15.0, sem aspas⟧\",\"max_scene_duration_seconds\":\"⟦número 4.0-30.0, sem aspas⟧\"}"
+        },
+        {
+          "loc": "video.narration_direction",
+          "msg": "Field required",
+          "hint": "formato esperado: {\"profile\":\"⟦um de: conversational | documentary | educational | suspense | energetic⟧\",\"desired_speed\":null,\"pause_before_seconds\":\"⟦número 0.0-3.0, sem aspas⟧\",\"pause_after_seconds\":\"⟦número 0.0-5.0, sem aspas⟧\",\"emphases\":[],\"intensity\":\"⟦número 0.0-1.0, sem aspas⟧\",\"intent\":\"⟦um de: neutral | warm | authoritative | curious | tense | excited | reflective⟧\"}"
+        },
+        {
+          "loc": "video.default_transition",
+          "msg": "Field required",
+          "hint": "formato esperado: {\"type\":\"⟦um de: cut | fade | slide | zoom | crossfade⟧\",\"duration_seconds\":\"⟦número 0.0-2.0, sem aspas⟧\",\"easing\":\"⟦um de: linear | ease_in | ease_out | ease_in_out⟧\"}"
+        },
+        {
+          "loc": "video.timing_mode",
+          "msg": "Extra inputs are not permitted",
+          "hint": "remova; campos permitidos em video: width, height, fps, background, timing, narration_direction, default_transition, timing_strategy, visual_offset_frames"
+        },
+        {
+          "loc": "voice.profile",
+          "msg": "Extra inputs are not permitted",
+          "hint": "remova; campos permitidos em voice: provider, language, preset, speed; 'profile' pertence a: video.narration_direction.profile, scenes.*.narration_direction.profile"
+        },
+        {
+          "loc": "voice.intent",
+          "msg": "Extra inputs are not permitted",
+          "hint": "remova; campos permitidos em voice: provider, language, preset, speed; 'intent' pertence a: video.narration_direction.intent, scenes.*.narration_direction.intent"
+        },
+        {
+          "loc": "voice.emphasis",
+          "msg": "Extra inputs are not permitted",
+          "hint": "remova; campos permitidos em voice: provider, language, preset, speed"
+        },
+        {
+          "loc": "captions.max_words_per_group",
+          "msg": "Field required",
+          "hint": "formato esperado: \"⟦número inteiro 2-6, sem aspas⟧\""
+        },
+        {
+          "loc": "captions.max_characters_per_group",
+          "msg": "Field required",
+          "hint": "formato esperado: \"⟦número inteiro 20-42, sem aspas⟧\""
+        },
+        {
+          "loc": "scenes.*.motion",
+          "msg": "Field required",
+          "hint": "12 ocorrências; índices: 0,1,2,3,4,5,6,7,8,9,10,11; formato esperado: \"⟦um de: slow_push | drift_left | drift_right | pulse_focus | reveal_up | settle⟧\""
+        },
+        {
+          "loc": "scenes.*.assets.*",
+          "msg": "Input should be a valid dictionary or instance of CreativeAssetReference",
+          "hint": "19 ocorrências; índices: 0,1,2,3,4,5,6,7,8,9; formato esperado: {\"asset_id\":\"⟦um de: rain_streaks | window_shadow | phone_glow | hallway_lines | receipt_paper | clock_face⟧\",\"version\":\"1.0\"}"
+        },
+        {
+          "loc": "scenes.*.motions",
+          "msg": "Extra inputs are not permitted",
+          "hint": "12 ocorrências; índices: 0,1,2,3,4,5,6,7,8,9,10,11; remova; campos permitidos em scenes.*: scene_id, narrative_role, visual_intent, template, visual_preset, motion, assets, duration_seconds, title, subtitle, narration, accent, narration_direction, transition"
+        },
+        {
+          "loc": "metadata",
+          "msg": "Field required",
+          "hint": "formato esperado: {\"planner\":\"⟦um de: manual_assisted | chatgpt | gemini | antigravity | openai_compatible⟧\",\"planner_version\":\"⟦texto no formato ^[A-Za-z0-9._-]{1,40}$⟧\",\"prompt_version\":\"mvp2b-creative-plan-v1\",\"created_date\":\"⟦texto no formato ^[0-9]{4}-[0-9]{2}-[0-9]{2}$⟧\",\"source_briefing\":\"⟦o valor sha256:… mostrado na ESTRUTURA OBRIGATÓRIA⟧\",\"originality_declaration\":\"⟦booleano: true somente se o texto for original⟧\"}"
+        },
+        {
+          "loc": "planner",
+          "msg": "Extra inputs are not permitted",
+          "hint": "remova; campos permitidos em raiz: schema_version, project, video, voice, captions, scenes, metadata; 'planner' pertence a: metadata.planner"
+        },
+        {
+          "loc": "planner_version",
+          "msg": "Extra inputs are not permitted",
+          "hint": "remova; campos permitidos em raiz: schema_version, project, video, voice, captions, scenes, metadata; 'planner_version' pertence a: metadata.planner_version"
+        },
+        {
+          "loc": "prompt_version",
+          "msg": "Extra inputs are not permitted",
+          "hint": "remova; campos permitidos em raiz: schema_version, project, video, voice, captions, scenes, metadata; 'prompt_version' pertence a: metadata.prompt_version"
+        },
+        {
+          "loc": "created_date",
+          "msg": "Extra inputs are not permitted",
+          "hint": "remova; campos permitidos em raiz: schema_version, project, video, voice, captions, scenes, metadata; 'created_date' pertence a: metadata.created_date"
+        },
+        {
+          "loc": "source_briefing",
+          "msg": "Extra inputs are not permitted",
+          "hint": "remova; campos permitidos em raiz: schema_version, project, video, voice, captions, scenes, metadata; 'source_briefing' pertence a: metadata.source_briefing"
+        },
+        {
+          "loc": "originality_declaration",
+          "msg": "Extra inputs are not permitted",
+          "hint": "remova; campos permitidos em raiz: schema_version, project, video, voice, captions, scenes, metadata; 'originality_declaration' pertence a: metadata.originality_declaration"
+        },
+        {
+          "loc": "full_script",
+          "msg": "Extra inputs are not permitted",
+          "hint": "remova; campos permitidos em raiz: schema_version, project, video, voice, captions, scenes, metadata; 'full_script' pertence a: project.full_script"
+        }
+      ],
+      "scene_count": 12,
+      "scenes_with_duration_seconds": 12,
+      "narration_characters": 1959,
+      "full_script_equals_joined_narrations": true,
+      "contract_constants": {
+        "correct": 11,
+        "absent": 19,
+        "wrong": 0
+      }
+    },
+    {
+      "attempt": 2,
+      "raw_sha256": "6beeba3cb77de7c91a5c69b6d8ca787c7546cbb5bf736154c7d0b09256cadd60",
+      "matches_recorded_sha256": true,
+      "outcome": "INVALID",
+      "normalizations": [],
+      "provenance_stamped": [],
+      "structural_errors_total": 12,
+      "reproduces_recorded_errors": true,
+      "hidden_from_model_by_old_cap": [],
+      "r2_feedback": [
+        {
+          "loc": "scenes.*.duration_seconds",
+          "msg": "duration_seconds is only accepted in manual timing mode",
+          "hint": "video.timing.mode está ausente ou inválido; com narrative ou automatic use duration_seconds=null; índices com valor: 0,1,2,3,4,5,6,7,8,9,10,11"
+        },
+        {
+          "loc": "video.background",
+          "msg": "String should match pattern '^#[0-9A-Fa-f]{6}$'",
+          "hint": "formato esperado: \"⟦texto no formato ^#[0-9A-Fa-f]{6}$⟧\""
+        },
+        {
+          "loc": "video.timing.mode",
+          "msg": "Field required",
+          "hint": "formato esperado: \"⟦um de: automatic | narrative⟧\""
+        },
+        {
+          "loc": "video.narration_direction",
+          "msg": "Input should be a valid dictionary or instance of NarrationDirection",
+          "hint": "formato esperado: {\"profile\":\"⟦um de: conversational | documentary | educational | suspense | energetic⟧\",\"desired_speed\":null,\"pause_before_seconds\":\"⟦número 0.0-3.0, sem aspas⟧\",\"pause_after_seconds\":\"⟦número 0.0-5.0, sem aspas⟧\",\"emphases\":[],\"intensity\":\"⟦número 0.0-1.0, sem aspas⟧\",\"intent\":\"⟦um de: neutral | warm | authoritative | curious | tense | excited | reflective⟧\"}"
+        },
+        {
+          "loc": "video.default_transition",
+          "msg": "Input should be a valid dictionary or instance of TransitionSettings",
+          "hint": "formato esperado: {\"type\":\"⟦um de: cut | fade | slide | zoom | crossfade⟧\",\"duration_seconds\":\"⟦número 0.0-2.0, sem aspas⟧\",\"easing\":\"⟦um de: linear | ease_in | ease_out | ease_in_out⟧\"}"
+        },
+        {
+          "loc": "metadata",
+          "msg": "Field required",
+          "hint": "formato esperado: {\"planner\":\"⟦um de: manual_assisted | chatgpt | gemini | antigravity | openai_compatible⟧\",\"planner_version\":\"⟦texto no formato ^[A-Za-z0-9._-]{1,40}$⟧\",\"prompt_version\":\"mvp2b-creative-plan-v1\",\"created_date\":\"⟦texto no formato ^[0-9]{4}-[0-9]{2}-[0-9]{2}$⟧\",\"source_briefing\":\"⟦o valor sha256:… mostrado na ESTRUTURA OBRIGATÓRIA⟧\",\"originality_declaration\":\"⟦booleano: true somente se o texto for original⟧\"}"
+        },
+        {
+          "loc": "planner",
+          "msg": "Extra inputs are not permitted",
+          "hint": "remova; campos permitidos em raiz: schema_version, project, video, voice, captions, scenes, metadata; 'planner' pertence a: metadata.planner"
+        },
+        {
+          "loc": "planner_version",
+          "msg": "Extra inputs are not permitted",
+          "hint": "remova; campos permitidos em raiz: schema_version, project, video, voice, captions, scenes, metadata; 'planner_version' pertence a: metadata.planner_version"
+        },
+        {
+          "loc": "prompt_version",
+          "msg": "Extra inputs are not permitted",
+          "hint": "remova; campos permitidos em raiz: schema_version, project, video, voice, captions, scenes, metadata; 'prompt_version' pertence a: metadata.prompt_version"
+        },
+        {
+          "loc": "created_date",
+          "msg": "Extra inputs are not permitted",
+          "hint": "remova; campos permitidos em raiz: schema_version, project, video, voice, captions, scenes, metadata; 'created_date' pertence a: metadata.created_date"
+        },
+        {
+          "loc": "source_briefing",
+          "msg": "Extra inputs are not permitted",
+          "hint": "remova; campos permitidos em raiz: schema_version, project, video, voice, captions, scenes, metadata; 'source_briefing' pertence a: metadata.source_briefing"
+        },
+        {
+          "loc": "originality_declaration",
+          "msg": "Extra inputs are not permitted",
+          "hint": "remova; campos permitidos em raiz: schema_version, project, video, voice, captions, scenes, metadata; 'originality_declaration' pertence a: metadata.originality_declaration"
+        },
+        {
+          "loc": "full_script",
+          "msg": "Extra inputs are not permitted",
+          "hint": "remova; campos permitidos em raiz: schema_version, project, video, voice, captions, scenes, metadata; 'full_script' pertence a: project.full_script"
+        }
+      ],
+      "scene_count": 12,
+      "scenes_with_duration_seconds": 12,
+      "narration_characters": 1959,
+      "full_script_equals_joined_narrations": true,
+      "contract_constants": {
+        "correct": 30,
+        "absent": 0,
+        "wrong": 0
+      }
+    },
+    {
+      "attempt": 3,
+      "raw_sha256": "4235537736e0b75c339c70e253eebe3cfa3f3f974c8728270d983cfc1b94d995",
+      "matches_recorded_sha256": true,
+      "outcome": "INVALID",
+      "normalizations": [],
+      "provenance_stamped": [
+        {
+          "field": "metadata.planner",
+          "declared": "chatgpt",
+          "stamped": "openai_compatible"
+        },
+        {
+          "field": "metadata.planner_version",
+          "declared": "1.0.0",
+          "stamped": "nvidia-nemotron-3.5-super-vl-free"
+        },
+        {
+          "field": "metadata.created_date",
+          "declared": "2024-06-15T10:00:00Z",
+          "stamped": "2026-12-03"
+        }
+      ],
+      "structural_errors_total": 3,
+      "reproduces_recorded_errors": true,
+      "hidden_from_model_by_old_cap": [],
+      "r2_feedback": [
+        {
+          "loc": "scenes.*.duration_seconds",
+          "msg": "duration_seconds is only accepted in manual timing mode",
+          "hint": "defina duration_seconds=null em todas as cenas: a duração vem do áudio (só video.timing.mode=manual aceita durações); índices: 0,1,2,3,4,5,6,7,8,9,10,11"
+        },
+        {
+          "loc": "video.background",
+          "msg": "Field required",
+          "hint": "formato esperado: \"⟦texto no formato ^#[0-9A-Fa-f]{6}$⟧\""
+        },
+        {
+          "loc": "video.narration_direction",
+          "msg": "Field required",
+          "hint": "formato esperado: {\"profile\":\"⟦um de: conversational | documentary | educational | suspense | energetic⟧\",\"desired_speed\":null,\"pause_before_seconds\":\"⟦número 0.0-3.0, sem aspas⟧\",\"pause_after_seconds\":\"⟦número 0.0-5.0, sem aspas⟧\",\"emphases\":[],\"intensity\":\"⟦número 0.0-1.0, sem aspas⟧\",\"intent\":\"⟦um de: neutral | warm | authoritative | curious | tense | excited | reflective⟧\"}"
+        },
+        {
+          "loc": "video.default_transition",
+          "msg": "Field required",
+          "hint": "formato esperado: {\"type\":\"⟦um de: cut | fade | slide | zoom | crossfade⟧\",\"duration_seconds\":\"⟦número 0.0-2.0, sem aspas⟧\",\"easing\":\"⟦um de: linear | ease_in | ease_out | ease_in_out⟧\"}"
+        }
+      ],
+      "scene_count": 12,
+      "scenes_with_duration_seconds": 12,
+      "narration_characters": 1959,
+      "full_script_equals_joined_narrations": true,
+      "contract_constants": {
+        "correct": 30,
+        "absent": 0,
+        "wrong": 0
+      }
+    }
+  ],
+  "probes": {
+    "label": "HAND-MODIFIED DIAGNOSTIC PROBE - not LLM output, not a validated plan, never saved",
+    "source": "attempt 3",
+    "steps": [
+      {
+        "hand_edit": "added video.background, video.narration_direction, video.default_transition copied from the MVP2-A fixture",
+        "errors": [
+          {
+            "loc": "$",
+            "msg": "Value error, duration_seconds is only accepted in manual timing mode"
+          }
+        ]
+      },
+      {
+        "hand_edit": "also set duration_seconds=null in all scenes",
+        "errors": []
+      }
+    ]
+  },
+  "r2_prompt": {
+    "revision": "r2",
+    "sha256": "d60e9b85f52fda4cba23ea29832fd2ccb087f98c1a87676485bbb91500529a2b",
+    "response_schema_sha256": "a2fddaef77802259c1596fb4d21e4390a8cb40e0cdd53add4f8d2ac5b1e34667",
+    "generation_narrowings": [
+      "video.timing.mode excludes 'manual' (durations come from the narrated audio)",
+      "scenes[].duration_seconds must be null"
+    ],
+    "recorded_r1_sha256": "16d88d9632f93b850e73548ce7fd1e7b04ba94122cd2108699b13b1deaa2f920"
+  },
+  "verdict": "all three real candidates remain INVALID; real LLM generation under R2 is NOT_DONE"
+}

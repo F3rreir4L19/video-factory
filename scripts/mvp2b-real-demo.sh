@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# MVP2-B-R1: one bounded real planning run against a FREE OpenRouter model.
+# MVP2-B-R1/R2: one bounded real planning run against a FREE OpenRouter model.
 #
 # The API key is read ONLY from the environment (OPENROUTER_API_KEY); it is never written
 # to a file, log or artifact. The run stops at VALIDATED_NOT_APPROVED: it never approves,
@@ -13,13 +13,18 @@ cd "$(dirname "$0")/.."
 : "${OPENROUTER_API_KEY:?set OPENROUTER_API_KEY in the environment (never in a file inside the repo)}"
 MODEL="${VF_R1_MODEL:-google/gemma-4-31b-it:free}"
 BRIEFING="${VF_R1_BRIEFING:-docs/mvp2b/demo/briefing.md}"
-EVIDENCE_DIR="${VF_R1_EVIDENCE_DIR:-docs/mvp2b/r1/real-run}"
+EVIDENCE_DIR="${VF_R1_EVIDENCE_DIR:-docs/mvp2b/r2/real-run}"
 case "$EVIDENCE_DIR$MODEL$BRIEFING" in
   *[!A-Za-z0-9_./:@-]*) echo "unsafe characters in VF_R1_* settings" >&2; exit 2 ;;
 esac
 VF=.venv/bin/video-factory
 COMMON=(--base-url https://openrouter.ai/api/v1 --allow-remote --api-key-env OPENROUTER_API_KEY --model "$MODEL")
 
+# Captured evidence is never overwritten: pick a new VF_R1_EVIDENCE_DIR for another run.
+if [ -e "$EVIDENCE_DIR/SHA256SUMS" ] || [ -e "$EVIDENCE_DIR/run" ]; then
+  echo "evidence already exists in $EVIDENCE_DIR; refusing to overwrite it" >&2
+  exit 2
+fi
 mkdir -p "$EVIDENCE_DIR"
 started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
@@ -27,7 +32,7 @@ $VF check-planner "${COMMON[@]}" > "$EVIDENCE_DIR/preflight.json" 2> "$EVIDENCE_
   || { cat "$EVIDENCE_DIR/preflight.json" "$EVIDENCE_DIR/preflight.err"; exit 1; }
 
 $VF plan-mvp2b --briefing "$BRIEFING" --provider openai-compatible "${COMMON[@]}" \
-  --max-output-tokens 16384 --temperature 0.4 --timeout 300 --max-corrections 2 --force \
+  --max-output-tokens 32768 --temperature 0.4 --timeout 300 --max-corrections 2 --response-format auto --force \
   > "$EVIDENCE_DIR/result.json" 2> "$EVIDENCE_DIR/error.txt"
 status=$?
 
@@ -37,7 +42,7 @@ if [ -z "$manifest" ]; then
   manifest="$(grep -oE '"manifest": "[^"]*/build/mvp2b/[0-9a-f]{16}/manifest\.json"' "$EVIDENCE_DIR/result.json" | head -n 1 | sed -E 's#.*/(build/mvp2b/[0-9a-f]{16}/manifest\.json)"#\1#')"
 fi
 if [ -n "$manifest" ] && [ -f "$manifest" ]; then
-  rm -rf "$EVIDENCE_DIR/run" && cp -r "$(dirname "$manifest")" "$EVIDENCE_DIR/run"
+  cp -r "$(dirname "$manifest")" "$EVIDENCE_DIR/run"
 fi
 
 if [ "$status" -eq 0 ] && [ -f "$EVIDENCE_DIR/run/plan.validated.json" ]; then

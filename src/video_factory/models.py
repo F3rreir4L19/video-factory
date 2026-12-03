@@ -498,6 +498,55 @@ class CreativeProvenance(StrictModel):
     originality_declaration: Literal[True]
 
 
+# Cross-field invariants of CreativePlan. They are plain functions so that the model
+# validator and the planner's correction diagnostics evaluate the very same rules: the
+# model stops at the first violation, the diagnostics report all of them.
+
+
+def _raise_if(violation: str | None) -> None:
+    if violation is not None:
+        raise ValueError(violation)
+
+
+def scene_id_violation(scene_ids: list[str]) -> str | None:
+    expected = [f"scene-{index:02d}" for index in range(1, len(scene_ids) + 1)]
+    if scene_ids != expected:
+        return "scene_id values must be unique, contiguous, and ordered"
+    return None
+
+
+def narrative_roles_violation(roles: set[str]) -> str | None:
+    if not REQUIRED_NARRATIVE_ROLES.issubset(roles):
+        return "story requires hook, conflict, twist, and resolution"
+    return None
+
+
+def full_script_violation(full_script: str, narrations: list[str]) -> str | None:
+    if full_script != "\n\n".join(narrations):
+        return "full_script must exactly equal narration segments joined by blank lines"
+    return None
+
+
+def timing_duration_violation(mode: str, durations: list[object]) -> str | None:
+    if mode == TimingMode.MANUAL:
+        if any(duration is None for duration in durations):
+            return "manual timing requires duration_seconds for every scene"
+    elif any(duration is not None for duration in durations):
+        return "duration_seconds is only accepted in manual timing mode"
+    return None
+
+
+def emphasis_violation(ranges: list[tuple[int, int]], word_count: int) -> str | None:
+    previous_end = -1
+    for start, end in sorted(ranges, key=lambda item: item[0]):
+        if end >= word_count:
+            return "Emphasis range exceeds narration word count"
+        if start <= previous_end:
+            return "Emphasis ranges must not overlap"
+        previous_end = end
+    return None
+
+
 class CreativePlan(StrictModel):
     schema_version: Literal["2.0"]
     project: CreativeProject
@@ -509,31 +558,26 @@ class CreativePlan(StrictModel):
 
     @model_validator(mode="after")
     def require_complete_safe_story(self) -> "CreativePlan":
-        scene_ids = [scene.scene_id for scene in self.scenes]
-        expected_ids = [f"scene-{index:02d}" for index in range(1, len(self.scenes) + 1)]
-        if scene_ids != expected_ids:
-            raise ValueError("scene_id values must be unique, contiguous, and ordered")
-        roles = {scene.narrative_role for scene in self.scenes}
-        if not REQUIRED_NARRATIVE_ROLES.issubset(roles):
-            raise ValueError("story requires hook, conflict, twist, and resolution")
-        script = "\n\n".join(scene.narration for scene in self.scenes)
-        if self.project.full_script != script:
-            raise ValueError("full_script must exactly equal narration segments joined by blank lines")
-        if self.video.timing.mode == TimingMode.MANUAL:
-            if any(scene.duration_seconds is None for scene in self.scenes):
-                raise ValueError("manual timing requires duration_seconds for every scene")
-        elif any(scene.duration_seconds is not None for scene in self.scenes):
-            raise ValueError("duration_seconds is only accepted in manual timing mode")
+        _raise_if(scene_id_violation([scene.scene_id for scene in self.scenes]))
+        _raise_if(narrative_roles_violation({scene.narrative_role for scene in self.scenes}))
+        _raise_if(
+            full_script_violation(
+                self.project.full_script, [scene.narration for scene in self.scenes]
+            )
+        )
+        _raise_if(
+            timing_duration_violation(
+                self.video.timing.mode, [scene.duration_seconds for scene in self.scenes]
+            )
+        )
         for scene in self.scenes:
             direction = scene.narration_direction or self.video.narration_direction
-            word_count = len(scene.narration.split())
-            previous_end = -1
-            for emphasis in sorted(direction.emphases, key=lambda item: item.start_word_index):
-                if emphasis.end_word_index >= word_count:
-                    raise ValueError("Emphasis range exceeds narration word count")
-                if emphasis.start_word_index <= previous_end:
-                    raise ValueError("Emphasis ranges must not overlap")
-                previous_end = emphasis.end_word_index
+            _raise_if(
+                emphasis_violation(
+                    [(item.start_word_index, item.end_word_index) for item in direction.emphases],
+                    len(scene.narration.split()),
+                )
+            )
         return self
 
 
