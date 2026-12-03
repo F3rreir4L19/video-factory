@@ -100,7 +100,10 @@ def canonical_host(base_url: str) -> str:
 
 
 def validate_base_url(base_url: str, allow_remote: bool) -> str:
-    parts = urlsplit(base_url)
+    try:
+        parts = urlsplit(base_url)
+    except ValueError:
+        raise PlannerError("base URL is malformed") from None
     if parts.scheme not in {"http", "https"} or not parts.hostname:
         raise PlannerError("base URL must be http(s) with a host")
     if not parts.hostname.isascii():
@@ -172,6 +175,13 @@ RESPONSE_FORMATS = ("auto", "json_schema", "json_object", "none")
 # it returns for an unroutable require_parameters request or a refused schema.
 _SCHEMA_REFUSAL_CODES = frozenset({400, 404, 422})
 _SCHEMA_NAME = "creative_plan_2_0"
+_FINISH_REASON = re.compile(r"[A-Za-z_]{1,32}")
+_UNICODE_ESCAPE = re.compile(r"\\u([0-9a-fA-F]{4})")
+
+
+def _unescaped(text: str) -> str:
+    """Undo the JSON escapes that can spell printable characters, whether or not it parses."""
+    return _UNICODE_ESCAPE.sub(lambda match: chr(int(match[1], 16)), text).replace("\\/", "/")
 
 
 def _bounded_int(value: Any) -> int | None:
@@ -342,7 +352,8 @@ class OpenAICompatibleProvider:
             raise ProviderError(f"provider I/O error ({type(error).__name__})") from None
         candidate = self._extract(body, latency_seconds=time.monotonic() - started)
         # content and metadata are what gets persisted; error bodies are never stored
-        self._refuse_echoed_key(key, candidate.text + json.dumps(candidate.meta, ensure_ascii=False))
+        self._refuse_echoed_key(key, candidate.text)
+        self._refuse_echoed_key(key, json.dumps(candidate.meta, ensure_ascii=False))
         return RawCandidate(text=candidate.text, meta={**candidate.meta, **request_info})
 
     def _effective_format(self, schema_available: bool) -> str:
@@ -445,8 +456,12 @@ class OpenAICompatibleProvider:
 
     @staticmethod
     def _refuse_echoed_key(key: str, text: str) -> None:
-        """A response that reflects the credential is never stored in any artifact."""
-        if len(key) >= 8 and key in text:
+        """A response that reflects the credential is never stored in any artifact.
+
+        Catches verbatim and JSON-escaped echoes. It cannot catch a deliberately re-encoded
+        or split key.
+        """
+        if len(key) >= 8 and (key in text or key in _unescaped(text)):
             raise ProviderError("provider response echoed the api key; discarded")
 
     @staticmethod
@@ -495,8 +510,8 @@ class OpenAICompatibleProvider:
             if cost > 0:
                 raise ProviderError("provider reported a non-zero cost; free-only policy violated")
         response_model = decoded.get("model")
+        reason = str(choice.get("finish_reason"))
         meta: dict[str, Any] = {
-            "finish_reason": str(choice.get("finish_reason"))[:32],
             "latency_seconds": round(latency_seconds, 3),
             "usage": {
                 name: usage[name]
@@ -508,4 +523,6 @@ class OpenAICompatibleProvider:
             meta["response_model"] = response_model
         if has_cost:
             meta["cost"] = cost
+        # provider-controlled text: only a plain token is recorded, never a cut-off value
+        meta["finish_reason"] = reason if _FINISH_REASON.fullmatch(reason) else "unrecognized"
         return RawCandidate(text=content, meta=meta)

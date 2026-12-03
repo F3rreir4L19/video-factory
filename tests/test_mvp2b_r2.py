@@ -746,14 +746,21 @@ def test_ipv6_loopback_is_still_accepted() -> None:
     OpenAICompatibleProvider(base_url="http://[::1]:8080/v1", model="m")
 
 
-@pytest.mark.parametrize("where", ["content", "escaped", "model"])
+@pytest.mark.parametrize("where", ["content", "escaped", "model", "escaped-content", "escaped-non-json"])
 def test_response_echoing_the_key_is_never_persisted(
     root: Path, briefing: Path, monkeypatch: pytest.MonkeyPatch, where: str
 ) -> None:
     monkeypatch.setenv(KEY_ENV, SECRET)
     body = json.loads(chat_body(cost=0))
+    spelled = SECRET.replace("s", "\\u0073", 1)  # the key spelled with a JSON escape in the content
     if where == "model":
         body["model"] = SECRET
+    elif where == "escaped-content":
+        plan = base_plan()
+        plan["project"]["title"] = "MARCA"
+        body["choices"][0]["message"]["content"] = dumps(plan).replace("MARCA", spelled)
+    elif where == "escaped-non-json":
+        body["choices"][0]["message"]["content"] = f"```json\n{{\"a\": \"{spelled}\"}}\n```"
     else:
         body["choices"][0]["message"]["content"] = f"eco {SECRET}"
     encoded = json.dumps(body)
@@ -763,7 +770,9 @@ def test_response_echoing_the_key_is_never_persisted(
     with pytest.raises(PlanGenerationError, match="echoed the api key"):
         plan_mvp2b(root, briefing, openrouter_provider(opener, monkeypatch))
     for path in (root / "build").rglob("*"):
-        assert not path.is_file() or SECRET not in path.read_text(encoding="utf-8", errors="ignore"), path
+        if path.is_file():
+            stored = path.read_text(encoding="utf-8", errors="ignore")
+            assert SECRET not in stored and spelled not in stored, path
 
 
 def test_absurd_numbers_from_the_provider_fail_closed(root: Path, briefing: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -788,3 +797,32 @@ def test_real_run_script_refuses_preserved_or_non_empty_targets(target: str) -> 
     )
     assert done.returncode == 2 and "refusing" in done.stderr
     assert tree(SOURCE / "docs") == before
+
+
+@pytest.mark.parametrize("reason", ["\ud800", "x" * 200, "stop now", 7])
+def test_unrecognized_finish_reason_is_never_recorded_verbatim(
+    root: Path, briefing: Path, monkeypatch: pytest.MonkeyPatch, reason: Any
+) -> None:
+    monkeypatch.setenv(KEY_ENV, SECRET)
+    body = json.loads(chat_body(cost=0))
+    body["choices"][0]["finish_reason"] = reason
+    opener = FakeOpener(routes(json.dumps(body).encode()))
+    result = plan_mvp2b(root, briefing, openrouter_provider(opener, monkeypatch))
+    manifest = json.loads(Path(result["manifest"]).read_text(encoding="utf-8"))
+    assert manifest["attempts"][0]["provider_meta"]["finish_reason"] == "unrecognized"
+
+
+def test_key_cut_by_metadata_bounds_is_never_persisted(
+    root: Path, briefing: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    long_key = "sk-" + "k" * 60
+    monkeypatch.setenv(KEY_ENV, long_key)
+    body = json.loads(chat_body(cost=0))
+    body["choices"][0]["finish_reason"] = long_key
+    result = plan_mvp2b(root, briefing, openrouter_provider(FakeOpener(routes(json.dumps(body).encode())), monkeypatch))
+    assert long_key[:20] not in Path(result["manifest"]).read_text(encoding="utf-8")
+
+
+def test_malformed_bracketed_url_is_a_planner_error() -> None:
+    with pytest.raises(PlannerError):
+        OpenAICompatibleProvider(base_url="https://[openrouter.ai]/", model="m", allow_remote=True)

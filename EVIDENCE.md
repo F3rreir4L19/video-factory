@@ -463,7 +463,7 @@ Veredito: **NÃO PASS — chamada real bem-sucedida NOT_DONE** (sem `OPENROUTER_
 
 Veredito: **PASS técnico offline; geração real NOT_DONE** (nenhuma completion feita). Relatório: `docs/mvp2b/r2/REPORT.md`; evidência: `docs/mvp2b/r2/evidence/`, `docs/mvp2b/r2/preflight/`; entrada real preservada: `docs/mvp2b/r1/real-run-nemotron/`.
 
-- pytest `-rs`: 315 passed, 2 skipped; typecheck PASS; `npm audit` 0.
+- pytest `-rs`: 323 passed, 2 skipped; typecheck PASS; `npm audit` 0.
 - `run-mvp1` PASS + `ffmpeg -xerror` PASS; MP4 `7e1fb711…`, idêntico ao produzido pelo commit base nesta VM.
 - `run-mvp2a --fail-after props` com o recibo existente: etapas até props executadas; render do MVP2-A NOT_DONE.
 - Revisões independentes de QA e segurança; achados corrigidos em `c3e6892` (DECISIONS §18).

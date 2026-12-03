@@ -54,7 +54,7 @@ O que o **schema de geração** restringe (não é normalização, não afeta a 
 
 | gate | resultado |
 |---|---|
-| `.venv/bin/pytest -rs` | **315 passed, 2 skipped** (317 coletados; baseline antes do R2: 233 + 2). Skips: vídeos P1-B e diretório P1-C não gerados nesta VM |
+| `.venv/bin/pytest -rs` | **323 passed, 2 skipped** (325 coletados; baseline antes do R2: 233 + 2). Skips: vídeos P1-B e diretório P1-C não gerados nesta VM |
 | `npm run typecheck` | **PASS** |
 | `npm audit` | **0 vulnerabilidades** |
 | `run-mvp1` | **PASS**, 6 etapas em cache miss, 1:05, pico 1,07 GB; `ffmpeg -xerror` **PASS** |
@@ -64,13 +64,13 @@ O que o **schema de geração** restringe (não é normalização, não afeta a 
 | fluxo offline `manual-import` do demo, `validate-mvp2b`, `prepare-mvp2a` | **PASS**, parando em `VALIDATED_NOT_APPROVED` |
 | `git diff --check` | **PASS** |
 
-Medições do render e do typecheck feitas em `c3e6892`.
+Medições do render, do typecheck e do `npm audit` feitas em `c3e6892`; depois dele só mudaram `planner/providers.py`, o script de replay, testes e documentação (pytest e replay repetidos).
 
 Custo incremental: **US$ 0**. Rede usada: leituras públicas do catálogo do OpenRouter (sem chave) e da documentação; nenhuma completion.
 
 ## Revisão independente
 
-Dois subagentes somente leitura (QA e segurança). Resumo e correções em DECISIONS §18. O mais grave era introduzido pelo próprio R2: um candidato hostil esgotava a memória no diagnóstico. Havia também um bypass **anterior** da política free-only (`openrouter%2Eai`). Corrigidos em `c3e6892` com testes de regressão.
+Dois subagentes somente leitura (QA e segurança). Resumo e correções em DECISIONS §18. O mais grave era introduzido pelo próprio R2: um candidato hostil esgotava a memória no diagnóstico. Havia também um bypass **anterior** da política free-only (`openrouter%2Eai`). Corrigidos em `c3e6892` com testes de regressão. Uma verificação do revisor de segurança sobre esse commit apontou duas correções parciais (surrogate em `finish_reason`; eco da chave via escapes ou corte), fechadas no commit seguinte, que não passou por nova revisão independente.
 
 ## Chamada real: por que ainda é necessária, e como fazer
 
@@ -94,7 +94,8 @@ O script usa agora `--response-format auto` e `--max-output-tokens 32768` (a ten
 7. A alteração em `models.py` invalida em cascata o cache dos pipelines: o próximo `run-mvp2a` completo refaz tudo, inclusive o render. `build/` ficou com o estado interrompido em `props` e o MP4 anterior.
 8. O estado de fallback persiste numa mesma instância do provider (a CLI cria uma por execução).
 9. O recibo de aprovação continua sem autenticar identidade (DECISIONS §6).
-10. Revisões feitas por modelo, não por auditor humano.
+10. O descarte de resposta que ecoa a chave não detecta uma chave recodificada ou fragmentada por um endpoint hostil.
+11. Revisões feitas por modelo, não por auditor humano.
 
 ## Commits (locais)
 
@@ -103,6 +104,7 @@ O script usa agora `--response-format auto` e `--max-output-tokens 32768` (a ten
 | `a0c9774` | evidência real original preservada |
 | `f88df69` | R2: esqueleto derivado do schema, feedback, structured output, replay |
 | `c3e6892` | correções das revisões de QA e segurança |
-| seguintes | verificação, preflight, documentação |
+| `3b2a9fa` | relatório, preflight, documentação |
+| seguinte | fechamento da verificação de segurança |
 
 A VM restaurada não tem identidade Git configurada; os commits do R2 usam `Claude Code <noreply@anthropic.com>` só por comando, sem alterar a configuração. Para reatribuir, antes de um push: `git rebase 86ffa49 --exec 'git commit --amend --no-edit --reset-author'` com a sua identidade.

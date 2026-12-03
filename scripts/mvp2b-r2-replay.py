@@ -48,7 +48,7 @@ def verify_originals() -> dict[str, str]:
         digests[name.removeprefix("./")] = actual
     present = {str(path.relative_to(ORIGINALS)) for path in ORIGINALS.rglob("*") if path.is_file()}
     if present != {*digests, "SHA256SUMS"}:
-        raise SystemExit(f"original evidence has unexpected or missing files: {sorted(present ^ set(digests))}")
+        raise SystemExit(f"original evidence has unexpected or missing files: {sorted(present ^ {*digests, 'SHA256SUMS'})}")
     return digests
 
 
