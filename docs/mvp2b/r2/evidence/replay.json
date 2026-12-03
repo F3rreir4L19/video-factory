@@ -504,5 +504,5 @@
     ],
     "recorded_r1_sha256": "16d88d9632f93b850e73548ce7fd1e7b04ba94122cd2108699b13b1deaa2f920"
   },
-  "verdict": "all three real candidates remain INVALID; real LLM generation under R2 is NOT_DONE"
+  "verdict": "all three real R1 candidates remain INVALID under R2 validation; this replay calls no provider"
 }

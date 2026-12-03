@@ -181,7 +181,7 @@ def replay() -> tuple[dict[str, Any], dict[str, str]]:
             "generation_narrowings": list(GENERATION_NARROWINGS),
             "recorded_r1_sha256": original["prompt"]["sha256"],
         },
-        "verdict": "all three real candidates remain INVALID; real LLM generation under R2 is NOT_DONE",
+        "verdict": "all three real R1 candidates remain INVALID under R2 validation; this replay calls no provider",
     }
     return report, corrections
 
