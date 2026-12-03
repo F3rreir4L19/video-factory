@@ -4,9 +4,15 @@ Branch `feat/mvp2b-llm-planner`, base `86ffa49`. Sem push, merge, publicação, 
 
 ## Veredito
 
-**PASS técnico offline do R2. Integração com LLM real: continua NOT_DONE.**
+**R2: PASS técnico, com geração real demonstrada em amostra pequena.** Com o prompt final (`r2.1`), uma chamada real ao modelo gratuito `nvidia/nemotron-3.5-super-vl:free` produziu, na primeira tentativa, um CreativePlan 2.0 válido cuja timeline fecha com a fala medida. Estado do plano: `VALIDATED_NOT_APPROVED`. Aprovação, render e revisão humana: **NOT_DONE**.
 
-O que está provado: a causa das três rejeições, e que o novo prompt, o novo feedback e o structured output fazem o que dizem contra testes e contra o catálogo público real. O que **não** está provado: que algum modelo real agora produza um plano válido. Nenhuma chamada de geração foi feita no R2 (não há `OPENROUTER_API_KEY` na VM restaurada).
+Isso é **uma** execução com **um** briefing; não é uma taxa de sucesso.
+
+| execução real | prompt | chamadas | validação | timeline com fala medida |
+|---|---|---|---|---|
+| R1 (antes do R2) | r1 | 3 | 0 de 3 válidas | não alcançada |
+| R2, 1ª | r2 | 1 | válida | **recusada**: o modelo escolheu teto de 12 s por cena; as 12 cenas estouravam |
+| R2, 2ª | r2.1 | 1 | válida | **fecha**: 142,77 s com ajuste audio-first, dentro de 120–180 |
 
 ## Evidência de entrada
 
@@ -32,9 +38,9 @@ Causas: o prompt mostrava o catálogo de valores, não a estrutura do plano (os 
 |---|---|---|---|
 | 1 | reproduzir com os 3 candidatos sem alterá-los | **PASS** | `scripts/mvp2b-r2-replay.py`; testes em `tests/test_mvp2b_r2.py` |
 | 2 | investigar prompt e exemplo estrutural | **PASS** | DECISIONS §13–14 |
-| 3 | usar o schema real dos modelos, sem contrato duplicado | **PASS (offline)** | esqueleto, schema do provedor e dicas derivados de `CreativePlan.model_json_schema()`; invariantes são as mesmas funções do validador. Efeito sobre um modelo real: NOT_DONE |
-| 4 | `json_schema` com suporte validado, `require_parameters`, fallback | **PASS (código e mock); aplicação pelo provedor NOT_DONE** | DECISIONS §15; preflight real sem chave em `r2/preflight/`: Nemotron anuncia `structured_outputs`, preço zero, modo planejado `json_schema` |
-| 5 | feedback com erros estruturais e invariantes | **PASS (offline)** | tentativa 1: 63 erros → 24 grupos, nenhum omitido; tentativa 3: 4 problemas, antes 3. Textos em `r2/evidence/correction-after-attempt-0N.txt` |
+| 3 | usar o schema real dos modelos, sem contrato duplicado | **PASS** | esqueleto, schema do provedor e dicas derivados de `CreativePlan.model_json_schema()`; invariantes são as mesmas funções do validador; 2 execuções reais válidas na 1ª tentativa |
+| 4 | `json_schema` com suporte validado, `require_parameters`, fallback | **PASS** (fallback só com mock) | DECISIONS §15; nas 2 execuções reais o provedor aceitou `json_schema` + `require_parameters` e as saídas respeitam o schema (consistente com aplicação, não prova dela). Recusa real do schema não foi observada |
+| 5 | feedback com erros estruturais e invariantes | **PASS (offline); não exercitado com modelo real** (nenhuma correção foi necessária) | tentativa 1: 63 erros → 24 grupos, nenhum omitido; tentativa 3: 4 problemas, antes 3. Textos em `r2/evidence/correction-after-attempt-0N.txt` |
 | 6 | separar determinístico de criativo | **investigado; não adotado** | não teria salvado nenhum candidato (DECISIONS §17) |
 | 7 | free-only, aprovação humana, limite de chamadas | **PASS** | ≤ 3 POSTs inclusive com fallback; um único modelo `:free`; teste AST intacto; `approvals/` inalterado |
 | 8 | testes, documentação, evidências | **PASS** | este relatório |
@@ -54,47 +60,55 @@ O que o **schema de geração** restringe (não é normalização, não afeta a 
 
 | gate | resultado |
 |---|---|
-| `.venv/bin/pytest -rs` | **326 passed, 2 skipped** (328 coletados; baseline antes do R2: 233 + 2). Skips: vídeos P1-B e diretório P1-C não gerados nesta VM |
-| `npm run typecheck` | **PASS** |
-| `npm audit` | **0 vulnerabilidades** |
+| `.venv/bin/pytest -rs` | **332 passed, 2 skipped** (baseline antes do R2: 233 + 2). Skips: vídeos P1-B e diretório P1-C não gerados nesta VM |
+| `npm run typecheck` / `npm audit` | **PASS** / **0 vulnerabilidades** (nenhum arquivo Node mudou) |
 | `run-mvp1` | **PASS**, 6 etapas em cache miss, 1:05, pico 1,07 GB; `ffmpeg -xerror` **PASS** |
-| SHA do MP4 do MVP1 | `7e1fb711…`, diferente do histórico `204ec3c2…`. O commit base `86ffa49`, renderizado nesta VM numa worktree temporária, produz o **mesmo** `7e1fb711…`: a diferença não vem do R2 |
-| `run-mvp2a --fail-after props` (fixture e recibo humanos já existentes) | validação, TTS, timing, áudio, alinhamento e props executados (4978 frames); interrupção simulada (exit 75), 1:15, pico 0,73 GB |
-| render/mux/QA do MVP2-A | **NOT_DONE** de propósito (o objetivo proíbe render automático) |
-| fluxo offline `manual-import` do demo, `validate-mvp2b`, `prepare-mvp2a` | **PASS**, parando em `VALIDATED_NOT_APPROVED` |
-| `git diff --check` | **PASS** |
+| SHA do MP4 do MVP1 | `7e1fb711…`, diferente do histórico `204ec3c2…`. O commit base `86ffa49`, renderizado nesta VM numa worktree temporária, produz o **mesmo** hash: a diferença não vem do R2 |
+| `run-mvp2a --fail-after props` (fixture e recibo humanos já existentes) | etapas até props executadas (4978 frames); interrupção simulada, 1:15, pico 0,73 GB |
+| render/mux/QA do MVP2-A e de qualquer plano gerado | **NOT_DONE** de propósito |
+| fluxo offline `manual-import`, `validate-mvp2b`, `prepare-mvp2a` | **PASS**, parando em `VALIDATED_NOT_APPROVED` |
 
-Medições do render, do typecheck e do `npm audit` feitas em `c3e6892`; depois dele só mudaram `planner/providers.py`, o script de replay, testes e documentação (pytest e replay repetidos).
+`run-mvp1`, MVP2-A, typecheck e audit foram medidos em `c3e6892`; as mudanças posteriores são Python do planejador, testes e documentação (pytest e replay repetidos).
 
-Custo incremental: **US$ 0**. Rede usada: leituras públicas do catálogo do OpenRouter (sem chave) e da documentação; nenhuma completion.
+## Execuções reais (OpenRouter, free-only)
+
+| | 1ª (`r2/real-run/`) | 2ª (`r2/real-run-2/`) |
+|---|---|---|
+| modo | `json_schema`, `require_parameters=true` | idem |
+| `usage.cost` | 0 | 0 |
+| latência | 77,9 s | 105,2 s |
+| tokens (prompt / saída) | 2409 / 8929 | 2518 / 12204 |
+| cenas / caracteres | 12 / 2062 | 10 / 1925 |
+| SHA-256 do plano | `047034f6…ba7ba` | `23fc301b…2ae1d` |
+| fala medida (Kokoro) | 140,65 s | 126,96 s |
+| timeline | recusada (teto de 12 s) | 142,77 s |
+
+Normalizações nas duas: nenhuma cerca Markdown; carimbo apenas de `planner`, `planner_version` e `created_date` (o modelo declarou `chatgpt`, `1.0.0` e uma data de 2024). Um teste confere que o plano validado difere da saída bruta só nesses campos. As medições (`r2/real-run*-measurement.json`) sintetizam a fala num diretório temporário e resolvem a timeline: **não são render**; alinhamento, composição de áudio, render, mux e QA desses planos não foram executados.
+
+A falha da 1ª execução levou ao `r2.1` (`1b01aa4`): a geração pede teto por cena ≥ 20 s e margens curtas (schema e prompt; **contrato e validação inalterados**), e o aviso de duração passou a somar as margens do próprio plano (antes apontava 2 cenas; eram 12).
+
+Credencial: chave de teste fornecida pelo usuário, usada apenas por variável de ambiente (arquivo temporário 600 fora do repositório, apagado). Nenhuma string em formato de chave em `docs/`, `build/`, `src/`, `scripts/`, `tests/` ou `approvals/`. Ela foi colada na conversa e permanece no histórico local da sessão: **revogar no OpenRouter**.
 
 ## Revisão independente
 
 Dois subagentes somente leitura (QA e segurança). Resumo e correções em DECISIONS §18. O mais grave era introduzido pelo próprio R2: um candidato hostil esgotava a memória no diagnóstico. Havia também um bypass **anterior** da política free-only (`openrouter%2Eai`). Corrigidos em `c3e6892` com testes de regressão. Uma verificação sobre esse commit apontou duas correções parciais (surrogate em `finish_reason`; eco da chave via escapes ou corte), fechadas em `39bca22`. A revisão de `39bca22` (correção e segurança) confirmou ambas, sem regressões, e achou um resíduo muito baixo (espaço nas pontas da chave) e uma lacuna de teste, fechados no commit final. Esse commit final, pequeno, tem apenas verificação própria: os testes novos falham contra o código anterior.
 
-## Chamada real: por que ainda é necessária, e como fazer
+## Observações editoriais (não são aceite)
 
-Só uma execução real responde se o provedor aceita e aplica o schema e se o modelo passa na validação. A necessidade está demonstrada (os testes offline não podem responder isso), mas a execução está **bloqueada**: em 2026-12-03 `OPENROUTER_API_KEY` não existia no ambiente nem no shell de login, e `~/.config/video-factory/openrouter.env` não existia. Portanto **a melhoria de confiabilidade contra um modelo real não está demonstrada**. Quando você quiser (≤ 3 completions, modelo gratuito):
-
-```bash
-set -a; . ~/.config/video-factory/openrouter.env; set +a   # OPENROUTER_API_KEY fora do repositório
-VF_R1_MODEL=nvidia/nemotron-3.5-super-vl:free VF_R1_EVIDENCE_DIR=docs/mvp2b/r2/real-run scripts/mvp2b-real-demo.sh
-```
-
-O script usa agora `--response-format auto` e `--max-output-tokens 32768` (a tentativa 1 gastou 15 591 dos 16 384 anteriores), só grava em diretório novo ou vazio e para em `VALIDATED_NOT_APPROVED`.
+Leitura rápida do plano da 2ª execução: há incoerências de história (a abertura diz "sem roupa, sem moeda", depois um homem insere uma moeda; a explicação mistura temporizador e presença). Os contratos não medem isso. **A revisão humana é indispensável antes de qualquer aprovação.**
 
 ## Riscos residuais
 
-1. Nenhuma geração real sob o R2. O backend pode ignorar o schema, ou recusar `pattern`/limites; em `auto` a recusa (400/404/422) cai para `json_object` e consome uma das 3 chamadas.
-2. A documentação do OpenRouter não define o status da recusa: um 400/404 por outro motivo seria lido como recusa; recusa dentro de um corpo 200 não aciona fallback.
-3. `originality_declaration` é afirmação do modelo, não verificada. Revisão humana continua obrigatória.
-4. Duração é só estimativa heurística; os candidatos reais tinham 1959 caracteres, e o render impõe 120–180 s sobre o áudio real.
+1. Amostra mínima: 1 execução com o prompt final, 1 briefing, 1 modelo. Não há taxa de sucesso.
+2. O ciclo de correção e o fallback de `json_schema` nunca rodaram contra o provedor real.
+3. O modelo ainda pode escolher valores válidos que o render recusa (duração total fora de 120–180, margens longas); o aviso é heurístico e a validação não o bloqueia.
+4. `originality_declaration` é afirmação do modelo, não verificada.
 5. Qualidade narrativa, voz e visual: **NOT_DONE** (humano).
-6. `prompt_version` do plano continua `mvp2b-creative-plan-v1`; o prompt R2 só é distinguível pelo manifesto (`revision`, hashes).
-7. A alteração em `models.py` invalida em cascata o cache dos pipelines: o próximo `run-mvp2a` completo refaz tudo, inclusive o render. `build/` ficou com o estado interrompido em `props` e o MP4 anterior.
-8. O estado de fallback persiste numa mesma instância do provider (a CLI cria uma por execução).
-9. O recibo de aprovação continua sem autenticar identidade (DECISIONS §6).
-10. O descarte de resposta que ecoa a chave não detecta uma chave recodificada ou fragmentada por um endpoint hostil.
+6. `prompt_version` do plano continua `mvp2b-creative-plan-v1`; a revisão do prompt só aparece no manifesto.
+7. `models.py` mudou: o próximo `run-mvp2a` completo refaz tudo; `build/` ficou interrompido em `props` com o MP4 anterior.
+8. A documentação do OpenRouter não define o status de recusa do schema (usamos 400/404/422); recusa dentro de um corpo 200 não aciona fallback; o estado de fallback persiste numa mesma instância do provider.
+9. O descarte de resposta que ecoa a chave não detecta chave recodificada ou fragmentada.
+10. O recibo de aprovação continua sem autenticar identidade (DECISIONS §6).
 11. Revisões feitas por modelo, não por auditor humano.
 
 ## Commits (locais)
@@ -106,6 +120,9 @@ O script usa agora `--response-format auto` e `--max-output-tokens 32768` (a ten
 | `c3e6892` | correções das revisões de QA e segurança |
 | `3b2a9fa` | relatório, preflight, documentação |
 | `39bca22` | fechamento das duas correções parciais |
-| seguinte | resíduo da última revisão e esta atualização |
+| `4498d3c` | `strip()` da chave; registro do bloqueio anterior |
+| `c02dcca` | evidência da 1ª execução real |
+| `1b01aa4`, `8c41516` | `r2.1` e texto do replay |
+| seguintes | 2ª execução real, testes e documentação |
 
 A VM restaurada não tem identidade Git configurada; os commits do R2 usam `Claude Code <noreply@anthropic.com>` só por comando, sem alterar a configuração. Para reatribuir, antes de um push: `git rebase 86ffa49 --exec 'git commit --amend --no-edit --reset-author'` com a sua identidade.

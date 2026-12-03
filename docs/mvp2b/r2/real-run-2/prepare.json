@@ -1,0 +1,14 @@
+{
+  "asset_catalog": "/home/levi/video-factory/library/assets/catalog.json",
+  "asset_catalog_sha256": "2f7d6144a78e05eca56ddfc1a19ba373f3ac1159434779011d7e2c9c8e817b80",
+  "asset_catalog_version": "mvp2a-visual-library-v1",
+  "desired_duration_seconds": 150,
+  "next": "Review the plan, then run approve-mvp2a with --approved-by.",
+  "plan": "/home/levi/video-factory/docs/mvp2b/r2/real-run-2/run/plan.validated.json",
+  "plan_sha256": "23fc301bd1ff8568a753de679a4ce94d8a5048a061a8e19d0b1fa2c548c2ae1d",
+  "project_id": "maquina-sete",
+  "scene_count": 10,
+  "stage": "VALIDATED_NOT_APPROVED",
+  "status": "PASS",
+  "validated_plan": "/home/levi/video-factory/build/mvp2a/prepared/maquina-sete/plan.validated.json"
+}

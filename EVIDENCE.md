@@ -461,10 +461,9 @@ Veredito: **NÃO PASS — chamada real bem-sucedida NOT_DONE** (sem `OPENROUTER_
 
 ## MVP2-B-R2 (2026-12-03)
 
-Veredito: **PASS técnico offline; geração real NOT_DONE** (nenhuma completion feita). Relatório: `docs/mvp2b/r2/REPORT.md`; evidência: `docs/mvp2b/r2/evidence/`, `docs/mvp2b/r2/preflight/`; entrada real preservada: `docs/mvp2b/r1/real-run-nemotron/`.
+Relatório: `docs/mvp2b/r2/REPORT.md`; evidência: `docs/mvp2b/r2/` (`evidence/`, `preflight/`, `real-run/`, `real-run-2/`, `real-run*-measurement.json`); entrada do R1 preservada: `docs/mvp2b/r1/real-run-nemotron/`.
 
-- pytest `-rs`: 326 passed, 2 skipped; typecheck PASS; `npm audit` 0.
-- `run-mvp1` PASS + `ffmpeg -xerror` PASS; MP4 `7e1fb711…`, idêntico ao produzido pelo commit base nesta VM.
-- `run-mvp2a --fail-after props` com o recibo existente: etapas até props executadas; render do MVP2-A NOT_DONE.
-- Revisões independentes de QA e segurança; achados corrigidos em `c3e6892`, `39bca22` e no commit final (DECISIONS §18).
-- Geração real **bloqueada**: sem `OPENROUTER_API_KEY` na VM; confiabilidade contra modelo real não demonstrada.
+- pytest `-rs`: 332 passed, 2 skipped; typecheck PASS; `npm audit` 0.
+- `run-mvp1` PASS + `ffmpeg -xerror` PASS; MP4 `7e1fb711…`, idêntico ao do commit base nesta VM. `run-mvp2a --fail-after props` com o recibo existente.
+- Revisões independentes de QA e segurança; achados corrigidos (DECISIONS §18).
+- Real, Nemotron `:free`, custo 0: 1ª execução válida mas timeline recusada (teto de 12 s); após `r2.1`, 2ª execução válida na 1ª tentativa, timeline 142,77 s. **Uma amostra; sem aprovação, render ou revisão humana (NOT_DONE).**

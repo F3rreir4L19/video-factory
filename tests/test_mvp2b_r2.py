@@ -23,7 +23,7 @@ from video_factory import cli, pipeline_mvp2b
 from video_factory.hashing import stable_hash
 from video_factory.models import CreativePlan
 from video_factory.pipeline_mvp2b import PlanGenerationError, plan_mvp2b, validate_mvp2b
-from video_factory.timing import resolve_timeline
+from video_factory.timing import resolve_timeline, retime_visual_cues
 from video_factory.planner import feedback
 from video_factory.planner.base import (
     MAX_CANDIDATE_BYTES,
@@ -895,3 +895,33 @@ def test_generation_asks_for_a_scene_ceiling_that_fits_speech_without_changing_t
     assert (contract["minimum"], contract["maximum"]) == (4.0, 30.0)
     assert (sent["minimum"], sent["maximum"]) == (20.0, 30.0)
     assert "20-30" in plan_skeleton("a" * 64)["video"]["timing"]["max_scene_duration_seconds"]
+
+
+@pytest.mark.parametrize("run", ["real-run", "real-run-2"])
+def test_real_r2_evidence_is_intact_and_the_plan_differs_from_the_raw_output_only_in_provenance(run: str) -> None:
+    folder = REAL_R2.parent / run
+    for line in (folder / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
+        digest, name = line.split(maxsplit=1)
+        assert hashlib.sha256((folder / name).read_bytes()).hexdigest() == digest, name
+    raw = json.loads((folder / "run" / "candidate.raw.txt").read_text(encoding="utf-8"))
+    plan = json.loads((folder / "run" / "plan.validated.json").read_text(encoding="utf-8"))
+    for key in ("planner", "planner_version", "created_date"):
+        raw["metadata"][key] = plan["metadata"][key]
+    assert CreativePlan.model_validate(raw) == CreativePlan.model_validate(plan)
+
+
+def test_second_real_plan_times_with_its_measured_speech() -> None:
+    folder = REAL_R2.parent
+    plan = CreativePlan.model_validate_json(
+        (folder / "real-run-2" / "run" / "plan.validated.json").read_text(encoding="utf-8")
+    )
+    measured = json.loads((folder / "real-run-2-measurement.json").read_text(encoding="utf-8"))
+    payload = {
+        "scenes": [
+            {"scene_index": index, "raw_duration_seconds": value}
+            for index, value in enumerate(measured["per_scene_raw_seconds"])
+        ]
+    }
+    timeline = retime_visual_cues(resolve_timeline(plan, payload), -4 / 30)
+    assert 120 <= timeline["total_seconds"] <= 180
+    assert estimate_duration(plan)["estimated_seconds"] == pytest.approx(timeline["total_seconds"], rel=0.05)

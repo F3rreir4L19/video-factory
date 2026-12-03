@@ -120,5 +120,5 @@ Falhas `RUNNING`/`FAILED` nunca são cache. `--fail-after STEP` encerra com cód
 
 O Python conhece apenas a interface do renderer. Remotion roda por CLI headless e Chromium explícito, portanto a mesma composição é portável a Linux/VPS/Docker; esta fase não provisiona VPS. FFmpeg e Chromium são dependências do host. Assets visuais são CSS/SVG próprios e texto do fixture, evitando licenças de mídia externas.
 
-Não há abstrações de fila, serviços, usuários, rede de produção ou execução arbitrária. No MVP2-B existe uma fronteira `PlannerProvider` com adaptador opcional OpenAI-compatível (biblioteca padrão; chave só por variável de ambiente; endpoints fora do loopback exigem `--allow-remote` e https). Sua integração real **não foi exercitada** (NOT_DONE).
+Não há abstrações de fila, serviços, usuários, rede de produção ou execução arbitrária. No MVP2-B existe uma fronteira `PlannerProvider` com adaptador opcional OpenAI-compatível (biblioteca padrão; chave só por variável de ambiente; endpoints fora do loopback exigem `--allow-remote` e https). Integração real exercitada no R2 com um modelo gratuito do OpenRouter (amostra mínima, `docs/mvp2b/r2/REPORT.md`).
 

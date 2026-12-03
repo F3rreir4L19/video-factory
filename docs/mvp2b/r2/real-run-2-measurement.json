@@ -1,0 +1,35 @@
+{
+  "what": "Raw Kokoro speech + timeline resolution in a scratch directory. NOT a render, NOT approval, NOT the final video.",
+  "plan_sha256": "23fc301bd1ff8568a753de679a4ce94d8a5048a061a8e19d0b1fa2c548c2ae1d",
+  "raw_speech_seconds": 126.96,
+  "per_scene_raw_seconds": [
+    14.38,
+    16.14,
+    13.69,
+    15.66,
+    11.52,
+    11.15,
+    11.65,
+    11.47,
+    9.88,
+    11.43
+  ],
+  "max_scene_duration_seconds": 25.0,
+  "timeline": "RESOLVED",
+  "per_scene_span_seconds": [
+    15.9,
+    17.666667,
+    15.2,
+    17.166667,
+    13.033333,
+    12.666667,
+    13.166667,
+    13.0,
+    11.4,
+    12.933333
+  ],
+  "total_frames": 4264,
+  "visual_offset_retime": "OK",
+  "total_seconds": 142.766667,
+  "within_120_180": true
+}

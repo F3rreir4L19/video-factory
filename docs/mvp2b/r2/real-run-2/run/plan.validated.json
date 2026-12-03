@@ -1,0 +1,292 @@
+{
+  "captions": {
+    "max_characters_per_group": 35,
+    "max_words_per_group": 4,
+    "preset": "karaoke-card-v1"
+  },
+  "metadata": {
+    "created_date": "2026-12-03",
+    "originality_declaration": true,
+    "planner": "openai_compatible",
+    "planner_version": "nvidia-nemotron-3.5-super-vl-free",
+    "prompt_version": "mvp2b-creative-plan-v1",
+    "source_briefing": "sha256:9a7b5a7d42c7d670cc4d9673b176e01473cccd13561bafa67058363aba031f30"
+  },
+  "project": {
+    "briefing": "História original de suspense cotidiano sobre Marina, atendente de lavanderia 24 horas, que descobre por que a máquina sete liga sozinha às 3h17. Pistas verificáveis, reviravolta humana e resolução acolhedora, sem violência ou sobrenatural.",
+    "content_type": "narrated_fiction",
+    "desired_duration_seconds": 150,
+    "full_script": "Na lavanderia 24 horas da Rua das Acácias, eu trabalho sozinha à noite. Toda segunda, às 3h17, a máquina sete liga sozinha. Sem roupa, sem moeda. Só o giro do tambor no vazio, como se alguém estivesse lá.\n\nSou a atendente, Marina. Anotei o horário por três semanas, sempre no cadinho azul. Sempre igual: 3h17. A máquina sete acende, gira por oito minutos e desliga. Ninguém entra. Não há explicação no manual, e o silêncio começa a pesar sobre o balcão.\n\nComecei a guardar os recibos da máquina sete. Nenhum pagamento correspondente. O relógio da parede parou às 3h17 na noite passada, ou pelo menos pareceu. Algo se repete, e eu não entendo o porquê.\n\nNa quarta-feira, decidi ficar escondida atrás das secadoras. Esperei com o coração acelerado. O silêncio da lavanderia pesa. Às 3h16, o corredor fica gelado. Eu segurei a respiração, com a mão no celular, pronta para ligar ou correr.\n\nA porta de serviço rangeu. Não era um cliente. Era um homem velho, de uniforme azul, com uma chave de fenda no bolso. Ele olhou para a máquina sete e sorriu, como se conhecesse um segredo.\n\nSegui-o com os olhos. Ele colocou uma moeda velha na ranhura, girou o mostrador e saiu. No chão, um recibo rasgado: 'Lavagem extra – cortesia'. O nome escrito à mão: Alfredo.\n\nNo dia seguinte, conversei com o zelador. Seu Alfredo, setenta anos, lava o uniforme de trabalho aqui porque não tem onde mais fazer. Ele não queria pedir ajuda, só um lugar quente.\n\nA reviravolta não foi fantasma. Foi solidão. A máquina sete liga sozinha porque Alfredo ajusta o temporizador antes de ir embora, às escondidas, para não pagar e não ser visto.\n\nDeixei uma chave da lavanderia no bolso do casaco dele, com um bilhete: 'Máquina sete é sua às segundas, Alfredo. Sem segredos, sem medo. Você é bem-vindo aqui.'\n\nAgora, às 3h17, a máquina gira com roupa de verdade. E eu fico por perto, tomando café, enquanto o sol nasce lá fora. O mistério acabou, e a noite ficou mais quente.",
+    "language": "pt-BR",
+    "narrative_style": "suspense",
+    "project_id": "maquina-sete",
+    "synopsis": "Marina trabalha sozinha na lavanderia noturna e nota que a máquina sete liga todas as segundas às 3h17, sem roupa nem moeda. Ao investigar, encontra recibos, um relógio parado e um idoso que usa o equipamento às escondidas. O mistério se resolve com empatia e um bilhete de boas-vindas.",
+    "target_audience": "adultos e jovens adultos que consomem relatos narrados curtos",
+    "theme": "mistério cotidiano em uma lavanderia 24 horas",
+    "title": "A Máquina Sete"
+  },
+  "scenes": [
+    {
+      "accent": "#4a90e2",
+      "assets": [
+        {
+          "asset_id": "rain_streaks",
+          "version": "1.0"
+        },
+        {
+          "asset_id": "window_shadow",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "motion": "slow_push",
+      "narration": "Na lavanderia 24 horas da Rua das Acácias, eu trabalho sozinha à noite. Toda segunda, às 3h17, a máquina sete liga sozinha. Sem roupa, sem moeda. Só o giro do tambor no vazio, como se alguém estivesse lá.",
+      "narration_direction": null,
+      "narrative_role": "hook",
+      "scene_id": "scene-01",
+      "subtitle": "Lavanderia 24 horas, 3h17 da manhã",
+      "template": "narrative_hook",
+      "title": "A máquina que liga sozinha",
+      "transition": null,
+      "visual_intent": "Estabelece o clima noturno e o mistério da máquina sete ligada sozinha.",
+      "visual_preset": "rainy_night"
+    },
+    {
+      "accent": "#e67e22",
+      "assets": [
+        {
+          "asset_id": "phone_glow",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "motion": "drift_left",
+      "narration": "Sou a atendente, Marina. Anotei o horário por três semanas, sempre no cadinho azul. Sempre igual: 3h17. A máquina sete acende, gira por oito minutos e desliga. Ninguém entra. Não há explicação no manual, e o silêncio começa a pesar sobre o balcão.",
+      "narration_direction": null,
+      "narrative_role": "setup",
+      "scene_id": "scene-02",
+      "subtitle": "Três semanas de anotações",
+      "template": "location_card",
+      "title": "Marina e o cadinho azul",
+      "transition": null,
+      "visual_intent": "Apresenta a atendente e a rotina de anotação dos horários estranhos.",
+      "visual_preset": "warm_apartment"
+    },
+    {
+      "accent": "#9b59b6",
+      "assets": [
+        {
+          "asset_id": "receipt_paper",
+          "version": "1.0"
+        },
+        {
+          "asset_id": "clock_face",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "motion": "reveal_up",
+      "narration": "Comecei a guardar os recibos da máquina sete. Nenhum pagamento correspondente. O relógio da parede parou às 3h17 na noite passada, ou pelo menos pareceu. Algo se repete, e eu não entendo o porquê.",
+      "narration_direction": null,
+      "narrative_role": "setup",
+      "scene_id": "scene-03",
+      "subtitle": "O relógio parou às 3h17",
+      "template": "evidence_board",
+      "title": "Recibos sem pagamento",
+      "transition": null,
+      "visual_intent": "Mostra os recibos guardados e o relógio parado como pistas iniciais.",
+      "visual_preset": "paper_trail"
+    },
+    {
+      "accent": "#e74c3c",
+      "assets": [
+        {
+          "asset_id": "hallway_lines",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "motion": "pulse_focus",
+      "narration": "Na quarta-feira, decidi ficar escondida atrás das secadoras. Esperei com o coração acelerado. O silêncio da lavanderia pesa. Às 3h16, o corredor fica gelado. Eu segurei a respiração, com a mão no celular, pronta para ligar ou correr.",
+      "narration_direction": null,
+      "narrative_role": "conflict",
+      "scene_id": "scene-04",
+      "subtitle": "O corredor fica gelado",
+      "template": "kinetic_quote",
+      "title": "Espera atrás das secadoras",
+      "transition": null,
+      "visual_intent": "Marina se esconde para flagrar quem liga a máquina sete.",
+      "visual_preset": "cold_hallway"
+    },
+    {
+      "accent": "#f1c40f",
+      "assets": [
+        {
+          "asset_id": "phone_glow",
+          "version": "1.0"
+        },
+        {
+          "asset_id": "clock_face",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "motion": "drift_right",
+      "narration": "A porta de serviço rangeu. Não era um cliente. Era um homem velho, de uniforme azul, com uma chave de fenda no bolso. Ele olhou para a máquina sete e sorriu, como se conhecesse um segredo.",
+      "narration_direction": null,
+      "narrative_role": "escalation",
+      "scene_id": "scene-05",
+      "subtitle": "Chave de fenda no bolso",
+      "template": "split_focus",
+      "title": "O visitante da madrugada",
+      "transition": null,
+      "visual_intent": "Aparece o homem velho de uniforme azul na porta de serviço.",
+      "visual_preset": "phone_glow"
+    },
+    {
+      "accent": "#2ecc71",
+      "assets": [
+        {
+          "asset_id": "receipt_paper",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "motion": "settle",
+      "narration": "Segui-o com os olhos. Ele colocou uma moeda velha na ranhura, girou o mostrador e saiu. No chão, um recibo rasgado: 'Lavagem extra – cortesia'. O nome escrito à mão: Alfredo.",
+      "narration_direction": null,
+      "narrative_role": "clue",
+      "scene_id": "scene-06",
+      "subtitle": "Lavagem extra – cortesia",
+      "template": "evidence_board",
+      "title": "O recibo rasgado de Alfredo",
+      "transition": null,
+      "visual_intent": "Alfredo deixa moeda e recibo rasgado com seu nome.",
+      "visual_preset": "paper_trail"
+    },
+    {
+      "accent": "#3498db",
+      "assets": [
+        {
+          "asset_id": "rain_streaks",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "motion": "slow_push",
+      "narration": "No dia seguinte, conversei com o zelador. Seu Alfredo, setenta anos, lava o uniforme de trabalho aqui porque não tem onde mais fazer. Ele não queria pedir ajuda, só um lugar quente.",
+      "narration_direction": null,
+      "narrative_role": "escalation",
+      "scene_id": "scene-07",
+      "subtitle": "Setenta anos, sem onde lavar",
+      "template": "kinetic_quote",
+      "title": "Conversa com o zelador",
+      "transition": null,
+      "visual_intent": "Marina descobre a motivação de Seu Alfredo junto ao zelador.",
+      "visual_preset": "rainy_night"
+    },
+    {
+      "accent": "#e74c3c",
+      "assets": [
+        {
+          "asset_id": "window_shadow",
+          "version": "1.0"
+        },
+        {
+          "asset_id": "hallway_lines",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "motion": "reveal_up",
+      "narration": "A reviravolta não foi fantasma. Foi solidão. A máquina sete liga sozinha porque Alfredo ajusta o temporizador antes de ir embora, às escondidas, para não pagar e não ser visto.",
+      "narration_direction": null,
+      "narrative_role": "twist",
+      "scene_id": "scene-08",
+      "subtitle": "Solidão e um temporizador",
+      "template": "split_focus",
+      "title": "Não foi fantasma",
+      "transition": null,
+      "visual_intent": "Revelação humana: não é fantasma, é solidão e ajuste secreto do temporizador.",
+      "visual_preset": "cold_hallway"
+    },
+    {
+      "accent": "#2ecc71",
+      "assets": [
+        {
+          "asset_id": "receipt_paper",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "motion": "settle",
+      "narration": "Deixei uma chave da lavanderia no bolso do casaco dele, com um bilhete: 'Máquina sete é sua às segundas, Alfredo. Sem segredos, sem medo. Você é bem-vindo aqui.'",
+      "narration_direction": null,
+      "narrative_role": "resolution",
+      "scene_id": "scene-09",
+      "subtitle": "Máquina sete é sua às segundas",
+      "template": "resolution_card",
+      "title": "Bilhete no casaco",
+      "transition": null,
+      "visual_intent": "Marina deixa chave e bilhete acolhedor para Alfredo.",
+      "visual_preset": "dawn_relief"
+    },
+    {
+      "accent": "#f1c40f",
+      "assets": [
+        {
+          "asset_id": "phone_glow",
+          "version": "1.0"
+        }
+      ],
+      "duration_seconds": null,
+      "motion": "drift_left",
+      "narration": "Agora, às 3h17, a máquina gira com roupa de verdade. E eu fico por perto, tomando café, enquanto o sol nasce lá fora. O mistério acabou, e a noite ficou mais quente.",
+      "narration_direction": null,
+      "narrative_role": "aftermath",
+      "scene_id": "scene-10",
+      "subtitle": "Café e sol nascendo",
+      "template": "location_card",
+      "title": "Amanhecer na lavanderia",
+      "transition": null,
+      "visual_intent": "A máquina agora gira com roupa de verdade ao amanhecer.",
+      "visual_preset": "warm_apartment"
+    }
+  ],
+  "schema_version": "2.0",
+  "video": {
+    "background": "#1a1a2e",
+    "default_transition": {
+      "duration_seconds": 0.0,
+      "easing": "linear",
+      "type": "cut"
+    },
+    "fps": 30,
+    "height": 1920,
+    "narration_direction": {
+      "desired_speed": null,
+      "emphases": [],
+      "intensity": 0.7,
+      "intent": "tense",
+      "pause_after_seconds": 0.2,
+      "pause_before_seconds": 0.1,
+      "profile": "suspense"
+    },
+    "timing": {
+      "leading_safety_seconds": 0.2,
+      "max_scene_duration_seconds": 25.0,
+      "min_scene_duration_seconds": 3.0,
+      "mode": "narrative",
+      "trailing_safety_seconds": 0.35
+    },
+    "timing_strategy": "audio_first",
+    "visual_offset_frames": -4,
+    "width": 1080
+  },
+  "voice": {
+    "language": "pt-BR",
+    "preset": "pf_dora",
+    "provider": "kokoro-onnx",
+    "speed": 1.0
+  }
+}
