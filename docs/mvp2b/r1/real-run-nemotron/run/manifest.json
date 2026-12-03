@@ -1,0 +1,229 @@
+{
+  "approval": "NOT_DONE",
+  "attempts": [
+    {
+      "attempt": 1,
+      "errors": [
+        {
+          "loc": "project.briefing",
+          "msg": "Field required"
+        },
+        {
+          "loc": "project.full_script",
+          "msg": "Field required"
+        },
+        {
+          "loc": "video.background",
+          "msg": "Field required"
+        },
+        {
+          "loc": "video.timing",
+          "msg": "Field required"
+        },
+        {
+          "loc": "video.narration_direction",
+          "msg": "Field required"
+        },
+        {
+          "loc": "video.default_transition",
+          "msg": "Field required"
+        },
+        {
+          "loc": "video.timing_mode",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "voice.profile",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "voice.intent",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "voice.emphasis",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "captions.max_words_per_group",
+          "msg": "Field required"
+        },
+        {
+          "loc": "captions.max_characters_per_group",
+          "msg": "Field required"
+        },
+        {
+          "loc": "scenes.0.motion",
+          "msg": "Field required"
+        },
+        {
+          "loc": "scenes.0.assets.0",
+          "msg": "Input should be a valid dictionary or instance of CreativeAssetReference"
+        },
+        {
+          "loc": "scenes.0.assets.1",
+          "msg": "Input should be a valid dictionary or instance of CreativeAssetReference"
+        },
+        {
+          "loc": "scenes.0.assets.2",
+          "msg": "Input should be a valid dictionary or instance of CreativeAssetReference"
+        },
+        {
+          "loc": "scenes.0.motions",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "scenes.1.motion",
+          "msg": "Field required"
+        },
+        {
+          "loc": "scenes.1.assets.0",
+          "msg": "Input should be a valid dictionary or instance of CreativeAssetReference"
+        },
+        {
+          "loc": "scenes.1.assets.1",
+          "msg": "Input should be a valid dictionary or instance of CreativeAssetReference"
+        }
+      ],
+      "outcome": "INVALID",
+      "provider_meta": {
+        "cost": 0,
+        "finish_reason": "stop",
+        "latency_seconds": 139.111,
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "usage": {
+          "completion_tokens": 15591,
+          "prompt_tokens": 2534,
+          "total_tokens": 18125
+        }
+      },
+      "raw_bytes": 10898,
+      "raw_sha256": "4166303c89853030e5123788bda75b4757cb41c8d0b4beaa49ac061f354b559d"
+    },
+    {
+      "attempt": 2,
+      "errors": [
+        {
+          "loc": "video.background",
+          "msg": "String should match pattern '^#[0-9A-Fa-f]{6}$'"
+        },
+        {
+          "loc": "video.timing.mode",
+          "msg": "Field required"
+        },
+        {
+          "loc": "video.narration_direction",
+          "msg": "Input should be a valid dictionary or instance of NarrationDirection"
+        },
+        {
+          "loc": "video.default_transition",
+          "msg": "Input should be a valid dictionary or instance of TransitionSettings"
+        },
+        {
+          "loc": "metadata",
+          "msg": "Field required"
+        },
+        {
+          "loc": "planner",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "planner_version",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "prompt_version",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "created_date",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "source_briefing",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "originality_declaration",
+          "msg": "Extra inputs are not permitted"
+        },
+        {
+          "loc": "full_script",
+          "msg": "Extra inputs are not permitted"
+        }
+      ],
+      "outcome": "INVALID",
+      "provider_meta": {
+        "cost": 0,
+        "finish_reason": "stop",
+        "latency_seconds": 118.014,
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "usage": {
+          "completion_tokens": 14615,
+          "prompt_tokens": 6322,
+          "total_tokens": 20937
+        }
+      },
+      "raw_bytes": 13981,
+      "raw_sha256": "6beeba3cb77de7c91a5c69b6d8ca787c7546cbb5bf736154c7d0b09256cadd60"
+    },
+    {
+      "attempt": 3,
+      "errors": [
+        {
+          "loc": "video.background",
+          "msg": "Field required"
+        },
+        {
+          "loc": "video.narration_direction",
+          "msg": "Field required"
+        },
+        {
+          "loc": "video.default_transition",
+          "msg": "Field required"
+        }
+      ],
+      "outcome": "INVALID",
+      "provider_meta": {
+        "cost": 0,
+        "finish_reason": "stop",
+        "latency_seconds": 57.029,
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "usage": {
+          "completion_tokens": 7548,
+          "prompt_tokens": 7168,
+          "total_tokens": 14716
+        }
+      },
+      "raw_bytes": 11830,
+      "raw_sha256": "4235537736e0b75c339c70e253eebe3cfa3f3f974c8728270d983cfc1b94d995"
+    }
+  ],
+  "briefing": {
+    "name": "briefing.md",
+    "sha256": "9a7b5a7d42c7d670cc4d9673b176e01473cccd13561bafa67058363aba031f30"
+  },
+  "capabilities_sha256": "74c02977b3ed25f092121a0ee78d159eabf10a5d2469f63ef1df43956d74d680",
+  "human_review": "NOT_DONE",
+  "llm_generated": true,
+  "manifest_version": "mvp2b-run-v1",
+  "max_corrections": 2,
+  "prompt": {
+    "sha256": "16d88d9632f93b850e73548ce7fd1e7b04ba94122cd2108699b13b1deaa2f920",
+    "version": "mvp2b-creative-plan-v1"
+  },
+  "provider": {
+    "endpoint_host": "openrouter.ai",
+    "json_mode": true,
+    "loopback": false,
+    "max_output_tokens": 16384,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "network": true,
+    "provider": "openai-compatible",
+    "temperature": 0.4
+  },
+  "provider_calls": 3,
+  "reason": "candidate rejected: 3 validation error(s)",
+  "run_id": "9c4a3ee8fb075890",
+  "status": "FAILED"
+}

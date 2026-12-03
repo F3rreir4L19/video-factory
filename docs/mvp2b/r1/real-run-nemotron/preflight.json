@@ -1,0 +1,15 @@
+{
+  "api_key_env": "OPENROUTER_API_KEY",
+  "api_key_present": true,
+  "catalog_checked": true,
+  "context_length": 1000000,
+  "max_completion_tokens": 131072,
+  "model": "nvidia/nemotron-3.5-super-vl:free",
+  "pricing_fields": [
+    "completion",
+    "prompt"
+  ],
+  "response_format_supported": true,
+  "status": "PASS",
+  "zero_priced": true
+}

@@ -1,0 +1,1 @@
+{"status": "FAIL", "error": "candidate rejected: 3 validation error(s); diagnostics: build/mvp2b/9c4a3ee8fb075890/manifest.json"}
